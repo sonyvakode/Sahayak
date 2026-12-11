@@ -17,6 +17,7 @@ async function startServer() {
     // Serve a zero-WebSocket /@vite/client shim when HMR is disabled so
     // Vite 8 middlewareMode does not fail opening a WebSocket in proxied iframes.
     app.get('/@vite/client', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
       res.type('application/javascript').send(`
 const sheetsMap = new Map();
 const linkSheetsMap = new Map();
@@ -56,6 +57,7 @@ export function createHotContext() {
     acceptExports() {},
     dispose() {},
     prune() {},
+    decline() {},
     invalidate() {},
     on() {},
     off() {},
