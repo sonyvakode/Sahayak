@@ -103,3 +103,46 @@ export interface LedgerEntry {
   summary: string;
   created_at: string;
 }
+
+export interface ShgDatasetSummary {
+  id: string;
+  name: string;
+  sourceFileName: string;
+  datasetType: 'rs_session' | 'village_shg' | 'order_demo' | 'custom';
+  columns: string[];
+  rowCount: number;
+  totalShgs: number;
+  totalMembers: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShgDatasetRowRecord {
+  id: string;
+  datasetId: string;
+  rowIndex: number;
+  stateName: string;
+  districtName: string;
+  blockName: string;
+  villageName: string;
+  shgName: string;
+  shgCount: number;
+  memberCount: number;
+  raw: Record<string, string>;
+  createdAt: string;
+}
+
+export interface CloudOrderSnapshot {
+  orderId: string;
+  ownerId: string;
+  groupName: string;
+  productName: string;
+  buyerName: string;
+  quantity: number;
+  deadlineDays: number;
+  status: OrderStatus;
+  completionPct: number;
+  acceptedPieces: number;
+  reworkPieces: number;
+  totalPayoutInr: number;
+}

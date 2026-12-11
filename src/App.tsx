@@ -21,6 +21,9 @@ import { MemberProgressPage } from './pages/member/MemberProgressPage';
 import { MemberEarningsPage } from './pages/member/MemberEarningsPage';
 import { MemberAudioSummaryPage } from './pages/member/MemberAudioSummaryPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { DatasetsPage } from './pages/DatasetsPage';
+import { CloudSyncProvider } from './context/CloudSyncContext';
+import { FirestoreErrorBoundary } from './components/FirestoreErrorBoundary';
 import type { UserRole } from './types';
 
 function ProtectedRoute({
@@ -134,14 +137,16 @@ function WorkflowScreenRoute({
 
 export default function App() {
   return (
-    <AuthProvider>
-      <OfflineProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Page 1: Welcome & Home */}
-            <Route path="/" element={<WelcomePage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/help" element={<HelpSupportPage />} />
+    <FirestoreErrorBoundary>
+      <AuthProvider>
+        <CloudSyncProvider>
+          <OfflineProvider>
+            <BrowserRouter>
+              <Routes>
+                {/* Page 1: Welcome & Home */}
+                <Route path="/" element={<WelcomePage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/help" element={<HelpSupportPage />} />
 
             {/* 5 Separate Full-Screen Application Routes */}
             <Route
@@ -309,7 +314,15 @@ export default function App() {
               }
             />
 
-            {/* Shared Profile & Settings Route */}
+            {/* Shared Profile, Datasets & Settings Routes */}
+            <Route
+              path="/datasets"
+              element={
+                <WorkflowScreenRoute requiredRole="leader">
+                  <DatasetsPage />
+                </WorkflowScreenRoute>
+              }
+            />
             <Route
               path="/settings"
               element={
@@ -319,10 +332,12 @@ export default function App() {
               }
             />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </OfflineProvider>
-    </AuthProvider>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </BrowserRouter>
+          </OfflineProvider>
+        </CloudSyncProvider>
+      </AuthProvider>
+    </FirestoreErrorBoundary>
   );
 }

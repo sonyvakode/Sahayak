@@ -1,0 +1,88 @@
+{
+  "_note": "Synthetic sample data for the SahayakSHG prototype demo. Names and figures are made up. No real customer or member records.",
+  "order": {
+    "id": "ORD-2026-0012",
+    "product": "Cotton Bags",
+    "total_quantity": 500,
+    "delivery_deadline_days": 20,
+    "status": "in_progress"
+  },
+  "group": {
+    "name": "Sample SHG",
+    "language": "te",
+    "members": [
+      {
+        "id": "M1",
+        "name": "Anjali Devi",
+        "assigned_qty": 125,
+        "completed_qty": 100,
+        "accepted_qty": 95,
+        "rework_qty": 5,
+        "earnings": 2375
+      },
+      {
+        "id": "M2",
+        "name": "Lakshmi N.",
+        "assigned_qty": 125,
+        "completed_qty": 95,
+        "accepted_qty": 90,
+        "rework_qty": 5,
+        "earnings": 2250
+      },
+      {
+        "id": "M3",
+        "name": "Meena Kumari",
+        "assigned_qty": 125,
+        "completed_qty": 90,
+        "accepted_qty": 85,
+        "rework_qty": 5,
+        "earnings": 2125
+      },
+      {
+        "id": "M4",
+        "name": "Rani Bai",
+        "assigned_qty": 125,
+        "completed_qty": 95,
+        "accepted_qty": 90,
+        "rework_qty": 5,
+        "earnings": 2250
+      }
+    ]
+  },
+  "production": {
+    "completed": 380,
+    "pending": 120,
+    "accepted": 360,
+    "needs_rework": 20,
+    "completion_percent": 76
+  },
+  "payout": {
+    "rate_per_accepted_piece": 25,
+    "currency": "INR",
+    "member_earnings": [
+      {
+        "member_id": "M1",
+        "accepted_qty": 95,
+        "amount": 2375
+      },
+      {
+        "member_id": "M2",
+        "accepted_qty": 90,
+        "amount": 2250
+      },
+      {
+        "member_id": "M3",
+        "accepted_qty": 85,
+        "amount": 2125
+      },
+      {
+        "member_id": "M4",
+        "accepted_qty": 90,
+        "amount": 2250
+      }
+    ],
+    "total_group_payout": 9000,
+    "status": "awaiting_group_approval",
+    "formula": "earnings = accepted_qty x rate_per_accepted_piece; only accepted pieces are paid"
+  }
+}

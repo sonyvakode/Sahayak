@@ -19,6 +19,7 @@ import {
   speechToTextService,
   type SupportedLanguage,
 } from '../services/speechInterface.ts';
+import { parseShgDataset } from '../services/datasetParser.ts';
 
 export const apiRouter = express.Router();
 
@@ -1643,4 +1644,267 @@ apiRouter.get('/member/audio-preview', requireAuth, (req: AuthenticatedRequest, 
   });
 
   res.json({ payout: payoutRow, scriptText, language: lang });
+});
+
+// ============================================================================
+// 8. SHG DATASETS (CSV / JSON LOCAL STORAGE + CLOUD SYNC METADATA)
+// ============================================================================
+
+apiRouter.get('/datasets', requireAuth, (_req, res) => {
+  const datasets = db
+    .prepare(
+      `SELECT id, name, source_file_name, dataset_type, columns_json, row_count,
+              total_shgs, total_members, summary_json, created_at, updated_at
+       FROM shg_datasets
+       ORDER BY created_at DESC`
+    )
+    .all() as Array<{
+    id: string;
+    name: string;
+    source_file_name: string;
+    dataset_type: string;
+    columns_json: string;
+    row_count: number;
+    total_shgs: number;
+    total_members: number;
+    summary_json: string;
+    created_at: string;
+    updated_at: string;
+  }>;
+
+  const formatted = datasets.map((d) => ({
+    id: d.id,
+    name: d.name,
+    sourceFileName: d.source_file_name,
+    datasetType: d.dataset_type,
+    columns: JSON.parse(d.columns_json) as string[],
+    rowCount: d.row_count,
+    totalShgs: d.total_shgs,
+    totalMembers: d.total_members,
+    summary: JSON.parse(d.summary_json) as Record<string, unknown>,
+    createdAt: d.created_at,
+    updatedAt: d.updated_at,
+  }));
+
+  res.json({
+    datasets: formatted,
+    totals: {
+      datasetCount: formatted.length,
+      totalRows: formatted.reduce((s, d) => s + d.rowCount, 0),
+      totalShgs: formatted.reduce((s, d) => s + d.totalShgs, 0),
+      totalMembers: formatted.reduce((s, d) => s + d.totalMembers, 0),
+    },
+  });
+});
+
+apiRouter.get('/datasets/:datasetId', requireAuth, (req, res) => {
+  const dataset = db
+    .prepare('SELECT * FROM shg_datasets WHERE id = ?')
+    .get(req.params.datasetId) as
+    | {
+        id: string;
+        name: string;
+        source_file_name: string;
+        dataset_type: string;
+        columns_json: string;
+        row_count: number;
+        total_shgs: number;
+        total_members: number;
+        summary_json: string;
+        created_at: string;
+        updated_at: string;
+      }
+    | undefined;
+
+  if (!dataset) {
+    res.status(404).json({ error: 'Dataset not found.' });
+    return;
+  }
+
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const limitVal = Math.min(250, Math.max(10, Number(req.query.limit) || 100));
+
+  const rows = q
+    ? (db
+        .prepare(
+          `SELECT * FROM shg_dataset_rows
+           WHERE dataset_id = ?
+             AND (LOWER(state_name) LIKE ? OR LOWER(district_name) LIKE ? OR LOWER(village_name) LIKE ? OR LOWER(shg_name) LIKE ? OR LOWER(raw_json) LIKE ?)
+           ORDER BY row_index ASC
+           LIMIT ?`
+        )
+        .all(dataset.id, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, limitVal) as Array<
+        Record<string, unknown>
+      >)
+    : (db
+        .prepare(
+          `SELECT * FROM shg_dataset_rows
+           WHERE dataset_id = ?
+           ORDER BY row_index ASC
+           LIMIT ?`
+        )
+        .all(dataset.id, limitVal) as Array<Record<string, unknown>>);
+
+  res.json({
+    dataset: {
+      id: dataset.id,
+      name: dataset.name,
+      sourceFileName: dataset.source_file_name,
+      datasetType: dataset.dataset_type,
+      columns: JSON.parse(dataset.columns_json) as string[],
+      rowCount: dataset.row_count,
+      totalShgs: dataset.total_shgs,
+      totalMembers: dataset.total_members,
+      createdAt: dataset.created_at,
+      updatedAt: dataset.updated_at,
+    },
+    rows: rows.map((r) => ({
+      id: String(r.id),
+      datasetId: String(r.dataset_id),
+      rowIndex: Number(r.row_index),
+      stateName: String(r.state_name || ''),
+      districtName: String(r.district_name || ''),
+      blockName: String(r.block_name || ''),
+      villageName: String(r.village_name || ''),
+      shgName: String(r.shg_name || ''),
+      shgCount: Number(r.shg_count || 0),
+      memberCount: Number(r.member_count || 0),
+      raw: JSON.parse(String(r.raw_json || '{}')) as Record<string, string>,
+      createdAt: String(r.created_at),
+    })),
+  });
+});
+
+apiRouter.post('/datasets/import', requireAuth, requireLeader, (req: AuthenticatedRequest, res) => {
+  const { name, sourceFileName, csvText, jsonData } = req.body as {
+    name?: string;
+    sourceFileName?: string;
+    csvText?: string;
+    jsonData?: unknown;
+  };
+
+  const cleanFileName = (sourceFileName || name || 'uploaded_dataset.csv').trim().slice(0, 200);
+  const cleanName = (name || cleanFileName.replace(/\.(csv|json)$/i, '')).trim().slice(0, 160);
+
+  if (!cleanName) {
+    res.status(400).json({ error: 'Dataset name is required.' });
+    return;
+  }
+
+  try {
+    const parsed = parseShgDataset({
+      sourceFileName: cleanFileName,
+      csvText,
+      jsonData,
+    });
+
+    const datasetId = `DS-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const now = new Date().toISOString();
+
+    const insertTx = db.transaction(() => {
+      db.prepare(`
+        INSERT INTO shg_datasets (
+          id, name, source_file_name, dataset_type, columns_json, row_count,
+          total_shgs, total_members, summary_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        datasetId,
+        cleanName,
+        cleanFileName,
+        parsed.datasetType,
+        JSON.stringify(parsed.columns),
+        parsed.rows.length,
+        parsed.totalShgs,
+        parsed.totalMembers,
+        JSON.stringify({ importedBy: req.user!.name }),
+        now,
+        now
+      );
+
+      const insertRow = db.prepare(`
+        INSERT INTO shg_dataset_rows (
+          id, dataset_id, row_index, state_name, district_name, block_name,
+          village_name, shg_name, shg_count, member_count, raw_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const row of parsed.rows) {
+        const rowId = `${datasetId}-R${row.rowIndex + 1}`;
+        insertRow.run(
+          rowId,
+          datasetId,
+          row.rowIndex,
+          row.stateName,
+          row.districtName,
+          row.blockName,
+          row.villageName,
+          row.shgName,
+          row.shgCount,
+          row.memberCount,
+          JSON.stringify(row.raw),
+          now
+        );
+      }
+
+      appendLedgerEntry({
+        actorUserId: req.user!.id,
+        actorName: req.user!.name,
+        actorRole: req.user!.role,
+        actionType: 'DATASET_IMPORTED',
+        entityType: 'dataset',
+        entityId: datasetId,
+        summary: `Imported dataset "${cleanName}" (${parsed.rows.length} rows, ${parsed.totalShgs} SHGs, ${parsed.totalMembers} members).`,
+      });
+    });
+
+    insertTx();
+
+    res.status(201).json({
+      dataset: {
+        id: datasetId,
+        name: cleanName,
+        sourceFileName: cleanFileName,
+        datasetType: parsed.datasetType,
+        columns: parsed.columns,
+        rowCount: parsed.rows.length,
+        totalShgs: parsed.totalShgs,
+        totalMembers: parsed.totalMembers,
+        createdAt: now,
+        updatedAt: now,
+      },
+      previewRows: parsed.rows.slice(0, 100).map((r) => ({
+        id: `${datasetId}-R${r.rowIndex + 1}`,
+        datasetId,
+        ...r,
+        createdAt: now,
+      })),
+    });
+  } catch (err) {
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Unable to parse uploaded dataset.',
+    });
+  }
+});
+
+apiRouter.delete('/datasets/:datasetId', requireAuth, requireLeader, (req: AuthenticatedRequest, res) => {
+  const existing = db.prepare('SELECT id, name FROM shg_datasets WHERE id = ?').get(req.params.datasetId) as
+    | { id: string; name: string }
+    | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Dataset not found.' });
+    return;
+  }
+
+  db.prepare('DELETE FROM shg_datasets WHERE id = ?').run(existing.id);
+  appendLedgerEntry({
+    actorUserId: req.user!.id,
+    actorName: req.user!.name,
+    actorRole: req.user!.role,
+    actionType: 'DATASET_DELETED',
+    entityType: 'dataset',
+    entityId: existing.id,
+    summary: `Removed dataset "${existing.name}" (${existing.id}).`,
+  });
+
+  res.json({ ok: true });
 });

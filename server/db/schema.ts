@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { parseShgDataset } from '../services/datasetParser.ts';
 
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const defaultDbPath = isServerless
@@ -236,9 +237,39 @@ export function initializeDatabase(): void {
       details_json TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS shg_datasets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      source_file_name TEXT NOT NULL,
+      dataset_type TEXT NOT NULL,
+      columns_json TEXT NOT NULL,
+      row_count INTEGER NOT NULL,
+      total_shgs INTEGER NOT NULL DEFAULT 0,
+      total_members INTEGER NOT NULL DEFAULT 0,
+      summary_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS shg_dataset_rows (
+      id TEXT PRIMARY KEY,
+      dataset_id TEXT NOT NULL REFERENCES shg_datasets(id) ON DELETE CASCADE,
+      row_index INTEGER NOT NULL,
+      state_name TEXT NOT NULL DEFAULT '',
+      district_name TEXT NOT NULL DEFAULT '',
+      block_name TEXT NOT NULL DEFAULT '',
+      village_name TEXT NOT NULL DEFAULT '',
+      shg_name TEXT NOT NULL DEFAULT '',
+      shg_count INTEGER NOT NULL DEFAULT 0,
+      member_count INTEGER NOT NULL DEFAULT 0,
+      raw_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   seedDemoDataIfEmpty();
+  seedRepositoryDatasets();
 
   // Ensure existing databases serve product/QC sample images from public /images/ in production builds
   db.prepare(`
@@ -577,4 +608,100 @@ function seedDemoDataIfEmpty(): void {
   });
 
   insertTx();
+}
+
+function seedRepositoryDatasets(): void {
+  // Remove superseded placeholder dataset if present
+  db.prepare("DELETE FROM shg_datasets WHERE id = 'DS-ORDER-DEMO'").run();
+
+  const dataDir = path.resolve(process.cwd(), 'data');
+  const bundledDatasets: Array<{
+    id: string;
+    name: string;
+    fileName: string;
+    kind: 'csv' | 'json';
+  }> = [
+    {
+      id: 'DS-RS-253-A71',
+      name: 'State/UT-wise SHGs (DAY-NRLM & DAY-NULM 2017–2020)',
+      fileName: 'RS_Session_253_A_71.csv',
+      kind: 'csv',
+    },
+    {
+      id: 'DS-SAMPLE-ORDER-DEMO',
+      name: 'Prototype Order Demo (ORD-2026-0012 · 500 Cotton Bags)',
+      fileName: 'sample_order_demo.json',
+      kind: 'json',
+    },
+    {
+      id: 'DS-WORKED-EXAMPLE',
+      name: 'Worked Pricing & Fair Allocation Proposal Benchmark',
+      fileName: 'worked_example.json',
+      kind: 'json',
+    },
+  ];
+
+  const now = new Date().toISOString();
+
+  for (const spec of bundledDatasets) {
+    const exists = db.prepare('SELECT id FROM shg_datasets WHERE id = ?').get(spec.id);
+    if (exists) continue;
+
+    const fullPath = path.join(dataDir, spec.fileName);
+    if (!fs.existsSync(fullPath)) continue;
+
+    const rawText = fs.readFileSync(fullPath, 'utf-8');
+    const parsed = parseShgDataset({
+      sourceFileName: spec.fileName,
+      csvText: spec.kind === 'csv' ? rawText : undefined,
+      jsonData: spec.kind === 'json' ? JSON.parse(rawText) : undefined,
+    });
+
+    const tx = db.transaction(() => {
+      db.prepare(`
+        INSERT INTO shg_datasets (
+          id, name, source_file_name, dataset_type, columns_json, row_count,
+          total_shgs, total_members, summary_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        spec.id,
+        spec.name,
+        spec.fileName,
+        parsed.datasetType,
+        JSON.stringify(parsed.columns),
+        parsed.rows.length,
+        parsed.totalShgs,
+        parsed.totalMembers,
+        JSON.stringify({ source: 'repository_data', fileName: spec.fileName }),
+        now,
+        now
+      );
+
+      const insertRow = db.prepare(`
+        INSERT INTO shg_dataset_rows (
+          id, dataset_id, row_index, state_name, district_name, block_name,
+          village_name, shg_name, shg_count, member_count, raw_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const row of parsed.rows) {
+        insertRow.run(
+          `${spec.id}-R${row.rowIndex + 1}`,
+          spec.id,
+          row.rowIndex,
+          row.stateName,
+          row.districtName,
+          row.blockName,
+          row.villageName,
+          row.shgName,
+          row.shgCount,
+          row.memberCount,
+          JSON.stringify(row.raw),
+          now
+        );
+      }
+    });
+
+    tx();
+  }
 }

@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'sonyvakode648@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['leader', 'member']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShgDataset(data, userId, datasetId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'sourceFileName', 'datasetType',
+          'columns', 'rowCount', 'totalShgs', 'totalMembers', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'sourceFileName', 'datasetType',
+          'columns', 'rowCount', 'totalShgs', 'totalMembers', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == datasetId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200
+        && data.datasetType in ['rs_session', 'village_shg', 'order_demo', 'custom']
+        && data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 40
+        && data.columns[0] is string && data.columns[0].size() <= 100
+        && data.rowCount is int && data.rowCount >= 0 && data.rowCount <= 500000
+        && data.totalShgs is int && data.totalShgs >= 0
+        && data.totalMembers is int && data.totalMembers >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShgDatasetRow(data, userId, datasetId, rowId) {
+      return data.keys().hasAll([
+          'id', 'datasetId', 'ownerId', 'rowIndex', 'stateName', 'districtName',
+          'blockName', 'villageName', 'shgName', 'shgCount', 'memberCount', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'datasetId', 'ownerId', 'rowIndex', 'stateName', 'districtName',
+          'blockName', 'villageName', 'shgName', 'shgCount', 'memberCount', 'notes', 'createdAt'
+        ])
+        && isValidId(data.id) && data.id == rowId
+        && isValidId(data.datasetId) && data.datasetId == datasetId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.rowIndex is int && data.rowIndex >= 0
+        && data.stateName is string && data.stateName.size() <= 120
+        && data.districtName is string && data.districtName.size() <= 120
+        && data.blockName is string && data.blockName.size() <= 120
+        && data.villageName is string && data.villageName.size() <= 160
+        && data.shgName is string && data.shgName.size() <= 180
+        && data.shgCount is int && data.shgCount >= 0
+        && data.memberCount is int && data.memberCount >= 0
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCloudOrder(data, userId, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'ownerId', 'groupName', 'productName', 'buyerName',
+          'quantity', 'deadlineDays', 'status', 'completionPct',
+          'acceptedPieces', 'reworkPieces', 'totalPayoutInr', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'ownerId', 'groupName', 'productName', 'buyerName',
+          'quantity', 'deadlineDays', 'status', 'completionPct',
+          'acceptedPieces', 'reworkPieces', 'totalPayoutInr', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderId) && data.orderId == orderId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.groupName is string && data.groupName.size() >= 1 && data.groupName.size() <= 160
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 160
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 1000000
+        && data.deadlineDays is int && data.deadlineDays >= 1 && data.deadlineDays <= 3650
+        && data.status in [
+          'intake_review', 'pricing_pending', 'allocation_pending',
+          'in_progress', 'quality_review', 'payout_pending', 'completed'
+        ]
+        && (data.completionPct is int || data.completionPct is float) && data.completionPct >= 0 && data.completionPct <= 100
+        && data.acceptedPieces is int && data.acceptedPieces >= 0
+        && data.reworkPieces is int && data.reworkPieces >= 0
+        && (data.totalPayoutInr is int || data.totalPayoutInr is float) && data.totalPayoutInr >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Subcollection: Imported SHG Datasets
+      match /datasets/{datasetId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(datasetId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(datasetId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidShgDataset(incoming(), userId, datasetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(datasetId)
+          && isValidShgDataset(incoming(), userId, datasetId)
+          && (isOwner(userId) || isAdmin())
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'columns', 'rowCount', 'totalShgs', 'totalMembers', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified() && isValidId(datasetId) && (isOwner(userId) || isAdmin());
+
+        // Subcollection: Normalized Dataset Rows
+        match /rows/{rowId} {
+          allow list: if isValidId(datasetId) && (isOwner(userId) || isAdmin());
+          allow get: if isValidId(datasetId) && isValidId(rowId) && (isOwner(userId) || isAdmin());
+
+          allow create: if isVerified()
+            && isValidId(userId)
+            && isValidId(datasetId)
+            && isValidId(rowId)
+            && (isOwner(userId) || isAdmin())
+            && exists(/databases/$(database)/documents/users/$(userId)/datasets/$(datasetId))
+            && isValidShgDatasetRow(incoming(), userId, datasetId, rowId)
+            && incoming().createdAt == request.time;
+
+          allow update: if false;
+          allow delete: if isVerified() && isValidId(datasetId) && isValidId(rowId) && (isOwner(userId) || isAdmin());
+        }
+      }
+
+      // Subcollection: Cloud-Synced SHG Orders
+      match /orders/{orderId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(orderId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCloudOrder(incoming(), userId, orderId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidCloudOrder(incoming(), userId, orderId)
+          && (isOwner(userId) || isAdmin())
+          && (existing().status != 'completed' || isAdmin())
+          && incoming().orderId == existing().orderId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'groupName', 'productName', 'buyerName', 'quantity', 'deadlineDays',
+              'status', 'completionPct', 'acceptedPieces', 'reworkPieces', 'totalPayoutInr', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified() && isValidId(orderId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

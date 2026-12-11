@@ -1,0 +1,50 @@
+{
+  "_note": "Illustrative numbers from the project proposal (sections 4 and 7). Made up, not real prices.",
+  "pricing": {
+    "order_quantity": 500,
+    "material_per_piece": 120,
+    "labour_hours_per_piece": 1.5,
+    "hourly_rate": 40,
+    "labour_per_piece": 60.0,
+    "overhead_percent_of_material_plus_labour": 10,
+    "overhead_per_piece": 18.0,
+    "cost_per_piece": 198.0,
+    "target_margin_percent": 20,
+    "price_before_rounding": 237.6,
+    "unit_price": 238,
+    "total_price": 119000,
+    "breakdown": {
+      "material": 60000,
+      "labour": 30000.0,
+      "overhead": 9000.0,
+      "margin": 20000.0
+    },
+    "reconciles": true,
+    "quote_of_150_loss_total": 24000.0
+  },
+  "allocation_example": {
+    "total_pieces": 100,
+    "weights": {
+      "A": 1.0,
+      "B": 0.8,
+      "C": 1.2
+    },
+    "raw_shares": {
+      "A": 33.33,
+      "B": 26.67,
+      "C": 40.0
+    },
+    "floors": {
+      "A": 33,
+      "B": 26,
+      "C": 40
+    },
+    "extra_pieces_given_by_largest_remainder": 1,
+    "final_shares": {
+      "A": 33,
+      "B": 27,
+      "C": 40
+    },
+    "sums_to_total": true
+  }
+}

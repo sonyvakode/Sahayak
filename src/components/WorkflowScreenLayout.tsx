@@ -16,6 +16,7 @@ import {
   LogIn,
   Globe,
   Sparkles,
+  Database,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
@@ -106,6 +107,7 @@ export function WorkflowScreenLayout({
     { to: buildPath('/order-progress'), matchPath: '/order-progress', label: 'Order Progress & Quality', icon: Activity },
     { to: buildPath('/payout-summary'), matchPath: '/payout-summary', label: 'Payout Summary', icon: Wallet },
     { to: buildPath('/member-audio'), matchPath: '/member-audio', label: 'Member Audio Playback', icon: Volume2 },
+    { to: '/datasets', matchPath: '/datasets', label: 'SHG Datasets & Sync', icon: Database },
     { to: '/help', matchPath: '/help', label: 'Help and Support', icon: HelpCircle },
     { to: '/settings', matchPath: '/settings', label: 'Profile and Settings', icon: Settings },
   ];

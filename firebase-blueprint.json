@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated SahayakSHG cloud sync user profile with strict owner-only PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["leader", "member"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ShgDataset": {
+      "title": "ShgDataset",
+      "description": "Metadata for an imported SHG or government CSV/JSON dataset synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "sourceFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "datasetType": {
+          "type": "string",
+          "enum": ["rs_session", "village_shg", "order_demo", "custom"]
+        },
+        "columns": {
+          "type": "array",
+          "description": "Bounded list of up to 40 column headers."
+        },
+        "rowCount": {
+          "type": "integer"
+        },
+        "totalShgs": {
+          "type": "integer"
+        },
+        "totalMembers": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "sourceFileName",
+        "datasetType",
+        "columns",
+        "rowCount",
+        "totalShgs",
+        "totalMembers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShgDatasetRow": {
+      "title": "ShgDatasetRow",
+      "description": "Normalized village, district, or state SHG record inside a dataset subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "datasetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rowIndex": {
+          "type": "integer"
+        },
+        "stateName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "districtName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "blockName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "villageName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "shgName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "shgCount": {
+          "type": "integer"
+        },
+        "memberCount": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "datasetId",
+        "ownerId",
+        "rowIndex",
+        "stateName",
+        "districtName",
+        "blockName",
+        "villageName",
+        "shgName",
+        "shgCount",
+        "memberCount",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "CloudOrderSnapshot": {
+      "title": "CloudOrderSnapshot",
+      "description": "Cloud-synced SHG bulk order progress, quality acceptance, and deterministic payout summary.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "groupName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "deadlineDays": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "intake_review",
+            "pricing_pending",
+            "allocation_pending",
+            "in_progress",
+            "quality_review",
+            "payout_pending",
+            "completed"
+          ]
+        },
+        "completionPct": {
+          "type": "number"
+        },
+        "acceptedPieces": {
+          "type": "integer"
+        },
+        "reworkPieces": {
+          "type": "integer"
+        },
+        "totalPayoutInr": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerId",
+        "groupName",
+        "productName",
+        "buyerName",
+        "quantity",
+        "deadlineDays",
+        "status",
+        "completionPct",
+        "acceptedPieces",
+        "reworkPieces",
+        "totalPayoutInr",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document isolated by uid."
+    },
+    "/users/{userId}/datasets/{datasetId}": {
+      "schema": { "$ref": "#/entities/ShgDataset" },
+      "description": "Uploaded CSV/JSON SHG dataset metadata owned by userId."
+    },
+    "/users/{userId}/datasets/{datasetId}/rows/{rowId}": {
+      "schema": { "$ref": "#/entities/ShgDatasetRow" },
+      "description": "Normalized dataset rows belonging to datasetId."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CloudOrderSnapshot" },
+      "description": "Cloud-synced order, quality, and payout summary owned by userId."
+    }
+  }
+}
