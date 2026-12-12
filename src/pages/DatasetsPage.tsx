@@ -196,7 +196,8 @@ export function DatasetsPage() {
     try {
       let activeCloudUser = cloudUser;
       if (!activeCloudUser) {
-        activeCloudUser = await signInCloud();
+        const res = await signInCloud();
+        activeCloudUser = res.user;
       }
       if (!activeCloudUser) return;
 

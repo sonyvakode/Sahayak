@@ -24,12 +24,14 @@ import type { CloudOrderSnapshot, OrderRecord, ShgDatasetRowRecord, ShgDatasetSu
 
 interface CloudSyncContextValue {
   cloudUser: FirebaseUser | null;
+  cloudRole: 'leader' | 'member';
   authReady: boolean;
   cloudDatasets: ShgDatasetSummary[];
   cloudOrders: CloudOrderSnapshot[];
   syncBusy: boolean;
   cloudError: string | null;
-  signInCloud: () => Promise<FirebaseUser>;
+  signInCloud: (preferredRole?: 'leader' | 'member') => Promise<{ user: FirebaseUser; role: 'leader' | 'member' }>;
+  updateCloudRole: (role: 'leader' | 'member') => Promise<void>;
   signOutCloud: () => Promise<void>;
   syncDatasetToCloud: (dataset: ShgDatasetSummary, rows: ShgDatasetRowRecord[]) => Promise<void>;
   syncOrdersToCloud: (orders: OrderRecord[], groupName: string) => Promise<void>;
@@ -44,6 +46,7 @@ function sanitizeDocId(raw: string): string {
 
 export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const [cloudUser, setCloudUser] = useState<FirebaseUser | null>(null);
+  const [cloudRole, setCloudRole] = useState<'leader' | 'member'>('leader');
   const [authReady, setAuthReady] = useState(false);
   const [cloudDatasets, setCloudDatasets] = useState<ShgDatasetSummary[]>([]);
   const [cloudOrders, setCloudOrders] = useState<CloudOrderSnapshot[]>([]);
@@ -57,14 +60,32 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       if (!user) {
         setCloudDatasets([]);
         setCloudOrders([]);
+        setCloudRole('leader');
+      } else {
+        getDoc(doc(db, 'users', user.uid))
+          .then((snap) => {
+            if (snap.exists()) {
+              const roleVal = snap.data().role;
+              if (roleVal === 'leader' || roleVal === 'member') {
+                setCloudRole(roleVal);
+              }
+            }
+          })
+          .catch(() => {
+            // handled on explicit action
+          });
       }
     });
     return unsubscribe;
   }, []);
 
-  const ensureUserProfile = async (user: FirebaseUser) => {
+  const ensureUserProfile = async (
+    user: FirebaseUser,
+    preferredRole?: 'leader' | 'member'
+  ): Promise<'leader' | 'member'> => {
     const profilePath = `users/${user.uid}`;
     const userRef = doc(db, 'users', user.uid);
+    const chosenRole: 'leader' | 'member' = preferredRole || 'leader';
     try {
       const snap = await getDoc(userRef);
       if (!snap.exists()) {
@@ -72,11 +93,25 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
           uid: user.uid,
           email: (user.email || 'leader@sahayakshg.local').slice(0, 200),
           displayName: (user.displayName || user.email || 'SHG Leader').slice(0, 120),
-          role: 'leader',
+          role: chosenRole,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        setCloudRole(chosenRole);
+        return chosenRole;
       }
+      const existingRole = snap.data().role === 'member' ? 'member' : 'leader';
+      if (preferredRole && preferredRole !== existingRole) {
+        await updateDoc(userRef, {
+          displayName: (user.displayName || user.email || 'SHG Leader').slice(0, 120),
+          role: preferredRole,
+          updatedAt: serverTimestamp(),
+        });
+        setCloudRole(preferredRole);
+        return preferredRole;
+      }
+      setCloudRole(existingRole);
+      return existingRole;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, profilePath);
     }
@@ -153,13 +188,13 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authReady, cloudUser?.uid]);
 
-  const signInCloud = async () => {
+  const signInCloud = async (preferredRole?: 'leader' | 'member') => {
     setCloudError(null);
     setSyncBusy(true);
     try {
       const cred = await signInWithGoogle();
-      await ensureUserProfile(cred.user);
-      return cred.user;
+      const role = await ensureUserProfile(cred.user, preferredRole);
+      return { user: cred.user, role };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to connect cloud account.';
       setCloudError(msg);
@@ -169,26 +204,39 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateCloudRole = async (role: 'leader' | 'member') => {
+    if (!cloudUser) throw new Error('Sign in with Google first.');
+    setCloudError(null);
+    setSyncBusy(true);
+    try {
+      await ensureUserProfile(cloudUser, role);
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
   const signOutCloud = async () => {
     await logOutFirebase();
     setCloudDatasets([]);
     setCloudOrders([]);
+    setCloudRole('leader');
   };
 
   const syncDatasetToCloud = async (
     dataset: ShgDatasetSummary,
     rows: ShgDatasetRowRecord[]
   ) => {
-    if (!cloudUser) throw new Error('Sign in with Google first to sync datasets.');
+    const activeUser = cloudUser || auth.currentUser;
+    if (!activeUser) throw new Error('Sign in with Google first to sync datasets.');
     setCloudError(null);
     setSyncBusy(true);
 
-    const uid = cloudUser.uid;
+    const uid = activeUser.uid;
     const datasetId = sanitizeDocId(dataset.id);
     const datasetPath = `users/${uid}/datasets/${datasetId}`;
 
     try {
-      await ensureUserProfile(cloudUser);
+      await ensureUserProfile(activeUser);
       const dsRef = doc(db, 'users', uid, 'datasets', datasetId);
       const existingSnap = await getDoc(dsRef);
       const columns = (dataset.columns.length > 0 ? dataset.columns : ['Record']).slice(0, 40).map((c) => c.slice(0, 100));
@@ -218,9 +266,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      // Sync up to 100 normalized rows cleanly in Firestore batches
+      // Sync up to 100 normalized rows cleanly in Firestore batches on initial creation
+      // (rows are immutable under firestore.rules allow update: if false)
       const previewSlice = rows.slice(0, 100);
-      if (previewSlice.length > 0) {
+      if (!existingSnap.exists() && previewSlice.length > 0) {
         const batch = writeBatch(db);
         for (const r of previewSlice) {
           const rowId = sanitizeDocId(r.id || `${datasetId}-R${r.rowIndex + 1}`);
@@ -251,14 +300,15 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   };
 
   const syncOrdersToCloud = async (orders: OrderRecord[], groupName: string) => {
-    if (!cloudUser) throw new Error('Sign in with Google first to sync orders.');
+    const activeUser = cloudUser || auth.currentUser;
+    if (!activeUser) throw new Error('Sign in with Google first to sync orders.');
     setCloudError(null);
     setSyncBusy(true);
-    const uid = cloudUser.uid;
+    const uid = activeUser.uid;
     const baseOrdersPath = `users/${uid}/orders`;
 
     try {
-      await ensureUserProfile(cloudUser);
+      await ensureUserProfile(activeUser);
       for (const o of orders.slice(0, 20)) {
         const orderId = sanitizeDocId(o.id);
         const orderRef = doc(db, 'users', uid, 'orders', orderId);
@@ -318,12 +368,14 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     <CloudSyncContext.Provider
       value={{
         cloudUser,
+        cloudRole,
         authReady,
         cloudDatasets,
         cloudOrders,
         syncBusy,
         cloudError,
         signInCloud,
+        updateCloudRole,
         signOutCloud,
         syncDatasetToCloud,
         syncOrdersToCloud,

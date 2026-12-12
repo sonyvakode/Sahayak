@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, UserCheck, Mic, ArrowRight } from 'lucide-react';
+import { ShieldCheck, UserCheck, Mic, ArrowRight, Cloud, LogOut, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCloudSync } from '../context/CloudSyncContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { apiFetch } from '../lib/api';
 import { getMemberAvatar } from '../lib/memberAvatars';
@@ -9,11 +10,13 @@ import { LANGUAGE_OPTIONS, UI_COPY } from '../i18n/translations';
 import type { DemoAccount, SupportedLanguage } from '../types';
 
 export function LoginPage() {
-  const { user, language, setLanguage, loginDemo } = useAuth();
+  const { user, language, setLanguage, loginDemo, logout } = useAuth();
+  const { cloudUser, cloudRole, syncBusy, cloudError, signInCloud, signOutCloud } = useCloudSync();
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState<DemoAccount[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [signingInId, setSigningInId] = useState<string | null>(null);
+  const [selectedCloudRole, setSelectedCloudRole] = useState<'leader' | 'member'>('leader');
   const [error, setError] = useState<string | null>(null);
 
   // Optional phone + PIN login
@@ -21,19 +24,40 @@ export function LoginPage() {
   const [pin, setPin] = useState('1234');
 
   useEffect(() => {
-    if (user) {
-      navigate(user.role === 'leader' ? '/leader/dashboard' : '/member/dashboard', {
-        replace: true,
-      });
-    }
-  }, [user, navigate]);
-
-  useEffect(() => {
     apiFetch<{ accounts: DemoAccount[] }>('/api/auth/demo-accounts')
       .then((res) => setAccounts(res.accounts))
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load demo accounts'))
       .finally(() => setLoadingAccounts(false));
   }, []);
+
+  const handleCloudSignIn = async () => {
+    setError(null);
+    setSigningInId('cloud');
+    try {
+      const { role } = await signInCloud(selectedCloudRole);
+      const demoId = role === 'leader' ? 'USR-LEADER-01' : 'USR-MEM-03';
+      const loggedUser = await loginDemo(demoId);
+      navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Cloud sign-in failed');
+    } finally {
+      setSigningInId(null);
+    }
+  };
+
+  const handleContinueCloudWorkspace = async () => {
+    setError(null);
+    setSigningInId('cloud-continue');
+    try {
+      const demoId = cloudRole === 'leader' ? 'USR-LEADER-01' : 'USR-MEM-03';
+      const loggedUser = await loginDemo(demoId);
+      navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to enter workspace');
+    } finally {
+      setSigningInId(null);
+    }
+  };
 
   const handleQuickLogin = async (account: DemoAccount) => {
     setError(null);
@@ -181,20 +205,159 @@ export function LoginPage() {
           </div>
         </section>
 
-        {/* Right Demo Role Switcher */}
+        {/* Right Cloud Sign-In + Demo Role Switcher */}
         <section className="lg:col-span-7 space-y-5">
+          {user && (
+            <div className="bg-[#DCEFE3]/60 rounded-2xl border border-[#075B62]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm text-[#124D52]">
+                <span className="font-bold">Active workspace session:</span> {user.name} (
+                {user.role === 'leader' ? 'SHG Leader' : 'SHG Member'})
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(user.role === 'leader' ? '/leader/dashboard' : '/member/dashboard')
+                  }
+                  className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#075B62] text-white text-xs font-semibold hover:bg-[#124D52]"
+                >
+                  Open Workspace
+                </button>
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#075B62]/25 bg-white text-xs font-semibold text-[#124D52] hover:bg-[#FFF8EF]"
+                >
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Cloud Sign-In & Registration Card */}
+          <div className="bg-[#FFFCF7] rounded-2xl border-2 border-[#075B62]/20 p-6 space-y-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#075B62]/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-[#E9E3F5] text-[#075B62] flex items-center justify-center shrink-0">
+                  <Cloud className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#124D52]">
+                    Cloud Account Sign-In &amp; Register
+                  </h2>
+                  <p className="text-xs text-[#252525]/70">
+                    Sign in or register automatically with Google to save your SHG profile, orders, and datasets in the cloud
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {cloudError && (
+              <div className="p-3 rounded-xl bg-[#D9534F]/10 border border-[#D9534F]/30 text-xs text-[#991B1B]">
+                {cloudError}
+              </div>
+            )}
+
+            {cloudUser ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-[#DCEFE3]/55 border border-[#075B62]/15 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CheckCircle2 className="w-5 h-5 text-[#14532D] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-display text-sm font-bold text-[#124D52] truncate">
+                        {cloudUser.displayName || cloudUser.email}
+                      </div>
+                      <div className="text-xs text-[#252525]/75 truncate">
+                        {cloudUser.email} · Registered as{' '}
+                        <span className="font-semibold text-[#075B62]">
+                          {cloudRole === 'leader' ? 'SHG Leader' : 'SHG Member'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleContinueCloudWorkspace}
+                      disabled={syncBusy || signingInId !== null}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] inline-flex items-center gap-1.5"
+                    >
+                      <span>Continue to Workspace</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => signOutCloud()}
+                      disabled={syncBusy}
+                      className="min-h-[42px] px-3 py-2 rounded-xl border border-[#075B62]/25 bg-white text-xs font-semibold text-[#124D52] hover:bg-[#FFF8EF] inline-flex items-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#124D52]">
+                    Choose your role to sign in or register:
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCloudRole('leader')}
+                      className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-colors ${
+                        selectedCloudRole === 'leader'
+                          ? 'bg-[#075B62] text-white border-[#075B62]'
+                          : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
+                      }`}
+                    >
+                      SHG Leader
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCloudRole('member')}
+                      className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-colors ${
+                        selectedCloudRole === 'member'
+                          ? 'bg-[#8274A8] text-white border-[#8274A8]'
+                          : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
+                      }`}
+                    >
+                      SHG Member
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCloudSignIn}
+                  disabled={syncBusy || signingInId !== null}
+                  className="w-full min-h-[50px] px-5 py-3 rounded-2xl bg-[#075B62] text-white text-sm sm:text-base font-bold hover:bg-[#124D52] disabled:opacity-60 transition-colors flex items-center justify-center gap-2.5"
+                >
+                  <Cloud className="w-5 h-5" />
+                  <span>
+                    {syncBusy || signingInId === 'cloud'
+                      ? 'Connecting Cloud Account...'
+                      : 'Sign In / Register with Google'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="bg-white rounded-2xl border border-[#075B62]/15 p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#075B62]/10">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#124D52]">
-                  Select a Demo Account
+                  Instant Demo Accounts
                 </h2>
                 <p className="text-sm text-[#252525]/70">
                   Pre-loaded with Order ORD-2026-0012 (500 Cotton Bags) · Saraswati Mahila SHG
                 </p>
               </div>
               <span className="text-xs font-semibold text-[#8274A8]">
-                Prototype Auth Mode
+                Offline-Ready Demo
               </span>
             </div>
 

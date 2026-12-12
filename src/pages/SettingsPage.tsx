@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { WifiOff, Wifi, RefreshCw, Shield, Cpu, CheckCircle2 } from 'lucide-react';
+import { WifiOff, Wifi, RefreshCw, Shield, Cpu, CheckCircle2, Cloud, LogOut } from 'lucide-react';
 import { WorkflowScreenLayout } from '../components/WorkflowScreenLayout';
 import { SyncStateIndicator } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
+import { useCloudSync } from '../context/CloudSyncContext';
 import { useOffline } from '../context/OfflineContext';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import { apiFetch } from '../lib/api';
@@ -26,6 +27,16 @@ interface SystemStatus {
 
 export function SettingsPage() {
   const { user, language, setLanguage } = useAuth();
+  const {
+    cloudUser,
+    cloudRole,
+    cloudDatasets,
+    cloudOrders,
+    syncBusy,
+    cloudError,
+    signInCloud,
+    signOutCloud,
+  } = useCloudSync();
   const {
     isOffline,
     simulatedOffline,
@@ -60,9 +71,57 @@ export function SettingsPage() {
   return (
     <WorkflowScreenLayout
       pageTitle="Profile and Settings"
-      pageSubtitle="Language preferences, offline sync queue, and system audit ledger"
+      pageSubtitle="Cloud account, language preferences, offline sync queue, and audit ledger"
     >
       <div className="max-w-5xl mx-auto space-y-6">
+        {/* Cloud Account & Sync */}
+        <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#E9E3F5] text-[#075B62] flex items-center justify-center shrink-0">
+              <Cloud className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-bold text-[#124D52]">
+                Cloud Account &amp; Database Sync
+              </h2>
+              {cloudUser ? (
+                <p className="text-xs text-[#252525]/75 mt-0.5 truncate">
+                  Signed in as <span className="font-semibold">{cloudUser.displayName || cloudUser.email}</span>{' '}
+                  ({cloudRole === 'leader' ? 'SHG Leader' : 'SHG Member'}) · {cloudOrders.length} orders &amp;{' '}
+                  {cloudDatasets.length} datasets synced
+                </p>
+              ) : (
+                <p className="text-xs text-[#252525]/70 mt-0.5">
+                  Sign in or register with Google to sync your SHG profile, orders, and datasets across sessions.
+                </p>
+              )}
+              {cloudError && <p className="text-xs text-[#991B1B] mt-1">{cloudError}</p>}
+            </div>
+          </div>
+
+          {cloudUser ? (
+            <button
+              type="button"
+              onClick={() => signOutCloud()}
+              disabled={syncBusy}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFF8EF] text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 inline-flex items-center gap-1.5"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Sign Out Cloud Account</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => signInCloud(user?.role || 'leader')}
+              disabled={syncBusy}
+              className="min-h-[44px] px-5 py-2 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] disabled:opacity-60 inline-flex items-center gap-2"
+            >
+              <Cloud className="w-4 h-4" />
+              <span>{syncBusy ? 'Connecting...' : 'Sign In / Register with Google'}</span>
+            </button>
+          )}
+        </section>
+
         {/* Language & Connectivity */}
         <section className="grid md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-4">

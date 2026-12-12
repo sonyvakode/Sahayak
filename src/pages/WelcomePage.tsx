@@ -113,7 +113,7 @@ export function WelcomePage() {
                 to="/login"
                 className="min-h-[42px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-white text-xs sm:text-sm font-semibold text-[#124D52] hover:bg-[#E9E3F5]/50 inline-flex items-center transition-colors"
               >
-                Sign In / Enter Demo
+                Sign In / Register
               </Link>
             </div>
           </div>

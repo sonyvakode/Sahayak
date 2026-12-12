@@ -19,6 +19,7 @@ import {
   Database,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCloudSync } from '../context/CloudSyncContext';
 import { LANGUAGE_OPTIONS } from '../i18n/translations';
 import type { SupportedLanguage } from '../types';
 
@@ -88,6 +89,7 @@ export function WorkflowScreenLayout({
   children: React.ReactNode;
 }) {
   const { user, group, language, setLanguage, loginDemo } = useAuth();
+  const { cloudUser } = useCloudSync();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -281,7 +283,13 @@ export function WorkflowScreenLayout({
               className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#E9E3F5]/75 text-[#124D52] text-xs font-semibold hover:bg-[#E9E3F5] transition-colors whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>{user ? `${user.name}` : 'Sign In / Demo'}</span>
+              <span>
+                {cloudUser
+                  ? cloudUser.displayName || cloudUser.email
+                  : user
+                    ? `${user.name}`
+                    : 'Sign In / Register'}
+              </span>
             </Link>
           </div>
         </header>
@@ -406,7 +414,15 @@ export function WorkflowScreenLayout({
               })}
             </nav>
 
-            <div className="p-4 border-t border-[#075B62]/10 space-y-2">
+            <div className="p-4 border-t border-[#075B62]/10 space-y-2.5">
+              <Link
+                to="/login"
+                onClick={() => setMenuOpen(false)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFF8EF] text-[#124D52] text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#E9E3F5]/50"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{cloudUser ? 'Cloud Account' : 'Sign In / Register'}</span>
+              </Link>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
