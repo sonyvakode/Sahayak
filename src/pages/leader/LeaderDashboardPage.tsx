@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
 import { OrderStatusText } from '../../components/StatusText';
+import { useAuth } from '../../context/AuthContext';
+import { getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { OrderRecord } from '../../types';
 
@@ -40,6 +42,9 @@ interface DashboardResponse {
 }
 
 export function LeaderDashboardPage() {
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const ld = copy.leaderDashboard;
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +57,7 @@ export function LeaderDashboardPage() {
   }, []);
 
   return (
-    <AppShell title="Leader Dashboard">
+    <AppShell title={ld.pageTitle}>
       {loading && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -73,13 +78,13 @@ export function LeaderDashboardPage() {
           <section className="bg-[#075B62] text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xs font-medium text-white/80">
-                Saraswati Mahila SHG · 6-Step Order Assistant
+                {ld.bannerEyebrow}
               </p>
               <h2 className="font-display text-xl sm:text-2xl font-bold">
-                Record a new regional-language voice order
+                {ld.bannerTitle}
               </h2>
               <p className="text-sm text-white/85">
-                Speak in Telugu, Hindi, Kannada, or English to extract product, quantity, and deadline.
+                {ld.bannerDesc}
               </p>
             </div>
             <Link
@@ -87,7 +92,7 @@ export function LeaderDashboardPage() {
               className="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-xl bg-[#FFF8EF] text-[#075B62] font-semibold text-sm hover:bg-white transition-colors min-h-[48px] shrink-0 whitespace-nowrap"
             >
               <Mic className="w-4 h-4" />
-              <span>Start Voice Order Intake</span>
+              <span>{ld.startVoiceIntake}</span>
             </Link>
           </section>
 
@@ -98,14 +103,14 @@ export function LeaderDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/12 p-4 sm:p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-medium text-[#252525]/70">
-                <span>Total Active Orders</span>
+                <span>{ld.totalActiveOrders}</span>
                 <ClipboardList className="w-4 h-4 text-[#075B62]" />
               </div>
               <div className="mt-2 font-mono-num text-2xl sm:text-3xl font-bold text-[#124D52]">
                 {data.metrics.totalActiveOrders}
               </div>
               <div className="mt-1 text-xs text-[#252525]/65">
-                {data.metrics.workInProgress} in production · {data.metrics.completedOrders} completed
+                {data.metrics.workInProgress} {ld.inProduction} · {data.metrics.completedOrders} {ld.completed}
               </div>
             </Link>
 
@@ -114,14 +119,14 @@ export function LeaderDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/12 p-4 sm:p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-medium text-[#252525]/70">
-                <span>Awaiting Approval</span>
+                <span>{ld.awaitingApproval}</span>
                 <Clock className="w-4 h-4 text-[#B45309]" />
               </div>
               <div className="mt-2 font-mono-num text-2xl sm:text-3xl font-bold text-[#B45309]">
                 {data.metrics.ordersAwaitingApproval}
               </div>
               <div className="mt-1 text-xs text-[#252525]/65">
-                Pricing or allocation sign-off
+                {ld.pricingOrAllocation}
               </div>
             </Link>
 
@@ -130,14 +135,14 @@ export function LeaderDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/12 p-4 sm:p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-medium text-[#252525]/70">
-                <span>Pending Quality Check</span>
+                <span>{ld.pendingQualityCheck}</span>
                 <AlertTriangle className="w-4 h-4 text-[#8274A8]" />
               </div>
               <div className="mt-2 font-mono-num text-2xl sm:text-3xl font-bold text-[#124D52]">
                 {data.metrics.pendingQualityInspections}
               </div>
               <div className="mt-1 text-xs text-[#252525]/65">
-                Pieces awaiting inspection
+                {ld.piecesAwaitingInspection}
               </div>
             </Link>
 
@@ -146,14 +151,14 @@ export function LeaderDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/12 p-4 sm:p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-medium text-[#252525]/70">
-                <span>Total Group Earnings</span>
+                <span>{ld.totalGroupEarnings}</span>
                 <Wallet className="w-4 h-4 text-[#14532D]" />
               </div>
               <div className="mt-2 font-mono-num text-2xl sm:text-3xl font-bold text-[#14532D]">
                 ₹{data.metrics.totalGroupEarnings.toLocaleString('en-IN')}
               </div>
               <div className="mt-1 text-xs text-[#252525]/65">
-                ₹{data.metrics.approvedGroupPayouts.toLocaleString('en-IN')} group-approved
+                ₹{data.metrics.approvedGroupPayouts.toLocaleString('en-IN')} {ld.groupApproved}
               </div>
             </Link>
           </section>
@@ -162,20 +167,20 @@ export function LeaderDashboardPage() {
           <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 className="font-display text-base font-bold text-[#124D52]">
-                Six-Step Order Workflow
+                {ld.sixStepWorkflow}
               </h2>
               <span className="text-xs text-[#252525]/65">
-                Human approval at every stage
+                {ld.humanApprovalEveryStage}
               </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[
-                { step: '01', label: 'Voice Intake', to: '/leader/orders/new' },
-                { step: '02', label: 'Pricing', to: '/leader/pricing' },
-                { step: '03', label: 'Allocation', to: '/leader/allocation' },
-                { step: '04', label: 'Progress & QC', to: '/leader/quality' },
-                { step: '05', label: 'Consolidation', to: '/leader/consolidation' },
-                { step: '06', label: 'Payouts', to: '/leader/payouts' },
+                { step: '01', label: ld.steps[0], to: '/leader/orders/new' },
+                { step: '02', label: ld.steps[1], to: '/leader/pricing' },
+                { step: '03', label: ld.steps[2], to: '/leader/allocation' },
+                { step: '04', label: ld.steps[3], to: '/leader/quality' },
+                { step: '05', label: ld.steps[4], to: '/leader/consolidation' },
+                { step: '06', label: ld.steps[5], to: '/leader/payouts' },
               ].map((s) => (
                 <Link
                   key={s.step}
@@ -183,7 +188,7 @@ export function LeaderDashboardPage() {
                   className="p-3.5 rounded-xl bg-[#FFF8EF] border border-[#075B62]/12 hover:border-[#075B62] hover:bg-[#E9E3F5]/35 transition-colors flex flex-col justify-between min-h-[76px]"
                 >
                   <span className="font-mono-num text-xs font-semibold text-[#8274A8]">
-                    Step {s.step}
+                    {ld.stepPrefix} {s.step}
                   </span>
                   <span className="font-display text-sm font-bold text-[#124D52] flex items-center justify-between gap-1 mt-1">
                     <span>{s.label}</span>
@@ -200,13 +205,13 @@ export function LeaderDashboardPage() {
             <div className="lg:col-span-6 bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-[#124D52]">
-                  Upcoming Delivery Deadlines
+                  {ld.upcomingDeadlines}
                 </h2>
                 <Link
                   to="/leader/consolidation"
                   className="text-xs font-semibold text-[#075B62] hover:underline"
                 >
-                  View Consolidation
+                  {ld.viewConsolidation}
                 </Link>
               </div>
 
@@ -217,7 +222,7 @@ export function LeaderDashboardPage() {
                       <div className="flex items-center gap-2 text-xs text-[#252525]/65 font-mono-num">
                         <span>{ord.id}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{ord.quantity} units</span>
+                        <span>{ord.quantity} {copy.common.units}</span>
                       </div>
                       <div className="font-display text-sm font-bold text-[#252525] truncate mt-0.5">
                         {ord.product_name}
@@ -232,10 +237,10 @@ export function LeaderDashboardPage() {
                           ord.remaining_days <= 7 ? 'text-[#B45309]' : 'text-[#075B62]'
                         }`}
                       >
-                        {ord.remaining_days} days left
+                        {ord.remaining_days} {copy.common.daysLeft}
                       </div>
                       <div className="text-xs text-[#252525]/60 font-mono-num">
-                        Due {ord.due_date}
+                        {copy.common.due} {ord.due_date}
                       </div>
                     </div>
                   </div>
@@ -248,13 +253,13 @@ export function LeaderDashboardPage() {
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-[#124D52] flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#075B62]" />
-                  <span>Member Production Activity</span>
+                  <span>{ld.memberActivity}</span>
                 </h2>
                 <Link
                   to="/leader/members"
                   className="text-xs font-semibold text-[#075B62] hover:underline"
                 >
-                  Manage Members
+                  {ld.manageMembers}
                 </Link>
               </div>
 
@@ -262,10 +267,10 @@ export function LeaderDashboardPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-[#075B62]/12 text-left text-xs text-[#252525]/65">
-                      <th className="pb-2.5 font-medium">Member</th>
-                      <th className="pb-2.5 font-medium text-right">Assigned</th>
-                      <th className="pb-2.5 font-medium text-right">Completed</th>
-                      <th className="pb-2.5 font-medium text-right">Accepted</th>
+                      <th className="pb-2.5 font-medium">{ld.colMember}</th>
+                      <th className="pb-2.5 font-medium text-right">{ld.colAssigned}</th>
+                      <th className="pb-2.5 font-medium text-right">{ld.colCompleted}</th>
+                      <th className="pb-2.5 font-medium text-right">{ld.colAccepted}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#075B62]/8">

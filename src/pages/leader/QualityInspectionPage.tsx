@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { ShieldCheck, Upload, CheckCircle2, RotateCcw } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { OrderRecord } from '../../types';
 
@@ -29,6 +31,9 @@ interface InspectionRecord {
 
 export function QualityInspectionPage() {
   const [searchParams] = useSearchParams();
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const q = copy.quality;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState(
     searchParams.get('orderId') || 'ORD-2026-0012'
@@ -85,7 +90,7 @@ export function QualityInspectionPage() {
 
     const memberSnap = snapshots.find((s) => s.member_id === selectedMemberId);
     if (!memberSnap) {
-      setError('Select a member batch to inspect.');
+      setError(q.selectBatchError);
       return;
     }
 
@@ -104,7 +109,11 @@ export function QualityInspectionPage() {
         }),
       });
       setMessage(
-        `Quality decision saved for ${memberSnap.member_name} (${acceptedQty} accepted, ${reworkQty} rework). Payout updated automatically.`
+        formatMessage(q.savedDecisionMsg, {
+          name: memberSnap.member_name,
+          accepted: acceptedQty,
+          rework: reworkQty,
+        })
       );
       setNotes('');
       setSamplePhotoUrl('');
@@ -120,15 +129,15 @@ export function QualityInspectionPage() {
   const totalRework = snapshots.reduce((s, m) => s + m.rework_qty, 0);
 
   return (
-    <AppShell title="Step 4: Quality Inspection">
+    <AppShell title={q.pageTitle}>
       <div className="max-w-6xl mx-auto space-y-6">
         <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-base font-bold text-[#124D52]">
-              Leader Quality Inspection & Rework Control
+              {q.headerTitle}
             </h2>
             <p className="text-xs text-[#252525]/70">
-              Leader retains final human judgment on handmade stitching quality. Accepted counts drive member payouts.
+              {q.headerDesc}
             </p>
           </div>
           <select
@@ -137,7 +146,7 @@ export function QualityInspectionPage() {
               setSelectedOrderId(e.target.value);
               setSelectedMemberId('');
             }}
-            aria-label="Select order for quality inspection"
+            aria-label={copy.workAllocation.selectOrderAria}
             className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF] text-sm font-semibold text-[#124D52]"
           >
             {orders.map((o) => (
@@ -151,23 +160,23 @@ export function QualityInspectionPage() {
         {/* Quality Totals */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#252525]/65">Accepted Pieces</div>
+            <div className="text-xs text-[#252525]/65">{q.acceptedPieces}</div>
             <div className="font-mono-num text-2xl font-bold text-[#14532D] mt-1">
               {totalAccepted}
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#252525]/65">Needs Rework</div>
+            <div className="text-xs text-[#252525]/65">{q.needsRework}</div>
             <div className="font-mono-num text-2xl font-bold text-[#B45309] mt-1">
               {totalRework}
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4 col-span-2">
-            <div className="text-xs text-[#252525]/65">Member Breakdown</div>
+            <div className="text-xs text-[#252525]/65">{q.memberBreakdown}</div>
             <div className="text-xs text-[#124D52] font-mono-num mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
               {snapshots.map((m) => (
                 <span key={m.member_id}>
-                  {m.member_name}: {m.accepted_qty} OK / {m.rework_qty} RW
+                  {m.member_name}: {m.accepted_qty} {q.acceptedShort} / {m.rework_qty} {q.reworkShort}
                 </span>
               ))}
             </div>
@@ -183,13 +192,13 @@ export function QualityInspectionPage() {
             <div className="flex items-center gap-2 pb-3 border-b border-[#075B62]/10">
               <ShieldCheck className="w-5 h-5 text-[#075B62]" />
               <h3 className="font-display text-base font-bold text-[#124D52]">
-                Record Inspection Decision
+                {q.recordDecisionTitle}
               </h3>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#252525]/75 mb-1">
-                Member Batch
+                {q.memberBatch}
               </label>
               <select
                 value={selectedMemberId}
@@ -198,7 +207,7 @@ export function QualityInspectionPage() {
               >
                 {snapshots.map((m) => (
                   <option key={m.member_id} value={m.member_id}>
-                    {m.member_name} ({m.completed_qty} completed · {m.accepted_qty} accepted)
+                    {m.member_name} ({m.completed_qty} {q.completedShort} · {m.accepted_qty} {q.acceptedShort})
                   </option>
                 ))}
               </select>
@@ -207,7 +216,7 @@ export function QualityInspectionPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#14532D] mb-1">
-                  Accepted Pieces
+                  {q.acceptedInput}
                 </label>
                 <input
                   type="number"
@@ -220,7 +229,7 @@ export function QualityInspectionPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#B45309] mb-1">
-                  Needs Rework
+                  {q.reworkInput}
                 </label>
                 <input
                   type="number"
@@ -234,24 +243,24 @@ export function QualityInspectionPage() {
 
             <div>
               <label className="block text-xs font-semibold text-[#252525]/75 mb-1">
-                Inspection Notes
+                {q.inspectionNotes}
               </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Handle cross-stitch verified; 2 bags need seam trimming"
+                placeholder={q.notesPlaceholder}
                 className="w-full p-3 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#252525]/75 mb-1.5">
-                Optional Sample Photo Upload
+                {q.optionalPhoto}
               </label>
               <label className="min-h-[44px] px-4 py-2 rounded-xl border border-dashed border-[#075B62]/35 bg-[#FFF8EF]/60 flex items-center justify-center gap-2 text-xs font-semibold text-[#075B62] cursor-pointer hover:bg-[#E9E3F5]/40">
                 <Upload className="w-4 h-4" />
-                <span>{samplePhotoUrl ? 'Photo Attached (Change)' : 'Attach Sample Photo'}</span>
+                <span>{samplePhotoUrl ? q.photoAttached : q.attachPhoto}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -282,14 +291,14 @@ export function QualityInspectionPage() {
               disabled={submitting}
               className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#075B62] text-white text-sm font-semibold hover:bg-[#124D52] transition-colors"
             >
-              {submitting ? 'Saving Decision...' : 'Save Leader Quality Decision'}
+              {submitting ? q.savingDecision : q.saveDecisionBtn}
             </button>
           </form>
 
           {/* Inspection History */}
           <section className="lg:col-span-7 bg-white rounded-2xl border border-[#075B62]/12 p-5 sm:p-6 space-y-4">
             <h3 className="font-display text-base font-bold text-[#124D52] pb-3 border-b border-[#075B62]/10">
-              Recorded Quality Inspections
+              {q.recordedTitle}
             </h3>
             <div className="space-y-3">
               {inspections.map((ins) => (
@@ -316,11 +325,11 @@ export function QualityInspectionPage() {
                     <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
                       <span className="inline-flex items-center gap-1 text-[#14532D]">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span className="font-mono-num">{ins.accepted_qty} Accepted</span>
+                        <span className="font-mono-num">{ins.accepted_qty} {q.acceptedShort}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 text-[#B45309]">
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span className="font-mono-num">{ins.rework_qty} Rework</span>
+                        <span className="font-mono-num">{ins.rework_qty} {q.reworkShort}</span>
                       </span>
                     </div>
                     {ins.notes && <p className="text-xs text-[#252525]/75">{ins.notes}</p>}

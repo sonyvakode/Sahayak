@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calculator, CheckCircle2, ArrowRight } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { OrderRecord } from '../../types';
 
@@ -30,6 +32,9 @@ interface PricingProposalResponse {
 export function PricingPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const pr = copy.pricing;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState(
     searchParams.get('orderId') || 'ORD-2026-0013'
@@ -115,7 +120,7 @@ export function PricingPage() {
       overheadCost === '' ||
       profitMarginPct === ''
     ) {
-      setError('Please enter all cost values or use "Load Sample Demo Costs".');
+      setError(pr.missingFieldsError);
       return;
     }
 
@@ -157,7 +162,7 @@ export function PricingPage() {
           isDemoSample: usedDemoSample,
         }),
       });
-      setSuccessMsg(`Pricing approved for ${selectedOrderId}. Ready for Fair Work Allocation.`);
+      setSuccessMsg(formatMessage(pr.approvedSuccess, { orderId: selectedOrderId }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to approve pricing');
     } finally {
@@ -166,27 +171,27 @@ export function PricingPage() {
   };
 
   return (
-    <AppShell title="Step 2: Transparent Pricing">
+    <AppShell title={pr.pageTitle}>
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Order Selector */}
         <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-base font-bold text-[#124D52]">
-              Select Order to Price
+              {pr.selectOrderTitle}
             </h2>
             <p className="text-xs text-[#252525]/70">
-              All financial arithmetic is computed deterministically in code, never by an LLM.
+              {pr.deterministicNote}
             </p>
           </div>
           <select
             value={selectedOrderId}
             onChange={(e) => setSelectedOrderId(e.target.value)}
-            aria-label="Select order for pricing"
+            aria-label={pr.selectOrderTitle}
             className="min-h-[44px] px-4 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF] text-sm font-semibold text-[#124D52]"
           >
             {orders.map((o) => (
               <option key={o.id} value={o.id}>
-                {o.id} · {o.product_name} ({o.quantity} units)
+                {o.id} · {o.product_name} ({o.quantity} {copy.common.units})
               </option>
             ))}
           </select>
@@ -200,27 +205,27 @@ export function PricingPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#075B62]/10">
               <h3 className="font-display text-base font-bold text-[#124D52]">
-                Production Cost Inputs
+                {pr.inputsTitle}
               </h3>
               <button
                 type="button"
                 onClick={fillDemoSampleCosts}
                 className="px-3 py-1.5 rounded-xl bg-[#E9E3F5] text-[#124D52] text-xs font-semibold hover:bg-[#8274A8] hover:text-white transition-colors"
               >
-                Load Sample Demo Costs
+                {pr.loadDemoCosts}
               </button>
             </div>
 
             {usedDemoSample && (
               <div className="p-3 rounded-xl bg-[#E9E3F5]/60 text-xs font-medium text-[#124D52]">
-                Sample Demo Data loaded for quick testing. Edit any cost figure to match actual local bills.
+                {pr.demoLoadedNotice}
               </div>
             )}
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                  Total Material Cost (₹)
+                  {pr.materialCost}
                 </label>
                 <input
                   type="number"
@@ -231,14 +236,14 @@ export function PricingPage() {
                     setMaterialCost(e.target.value);
                     setUsedDemoSample(false);
                   }}
-                  placeholder="Enter fabric, thread, dye cost"
+                  placeholder={pr.materialPlaceholder}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm font-mono-num"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                  Overhead Cost (₹)
+                  {pr.overheadCost}
                 </label>
                 <input
                   type="number"
@@ -249,14 +254,14 @@ export function PricingPage() {
                     setOverheadCost(e.target.value);
                     setUsedDemoSample(false);
                   }}
-                  placeholder="Electricity, packaging, transport"
+                  placeholder={pr.overheadPlaceholder}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm font-mono-num"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                  Total Labor Time (Hours)
+                  {pr.laborTime}
                 </label>
                 <input
                   type="number"
@@ -267,14 +272,14 @@ export function PricingPage() {
                     setLaborHours(e.target.value);
                     setUsedDemoSample(false);
                   }}
-                  placeholder="e.g. 250 hours"
+                  placeholder={pr.laborPlaceholder}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm font-mono-num"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                  Labor Rate (₹ / Hour)
+                  {pr.laborRate}
                 </label>
                 <input
                   type="number"
@@ -285,14 +290,14 @@ export function PricingPage() {
                     setLaborRatePerHour(e.target.value);
                     setUsedDemoSample(false);
                   }}
-                  placeholder="e.g. ₹50 / hr"
+                  placeholder={pr.laborRatePlaceholder}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm font-mono-num"
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                  Desired SHG Profit Margin (%)
+                  {pr.profitMargin}
                 </label>
                 <input
                   type="number"
@@ -304,7 +309,7 @@ export function PricingPage() {
                     setProfitMarginPct(e.target.value);
                     setUsedDemoSample(false);
                   }}
-                  placeholder="e.g. 20"
+                  placeholder={pr.profitPlaceholder}
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm font-mono-num"
                 />
               </div>
@@ -322,63 +327,66 @@ export function PricingPage() {
               className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#075B62] text-white text-sm font-semibold hover:bg-[#124D52] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Calculator className="w-4 h-4" />
-              <span>{calculating ? 'Calculating...' : 'Calculate Transparent Price'}</span>
+              <span>{calculating ? pr.calculating : pr.calculateBtn}</span>
             </button>
           </form>
 
           {/* Price Breakdown & Approval */}
           <section className="lg:col-span-6 bg-white rounded-2xl border border-[#075B62]/15 p-5 sm:p-6 space-y-5">
             <h3 className="font-display text-base font-bold text-[#124D52] pb-3 border-b border-[#075B62]/10">
-              Proposed Price Breakdown
+              {pr.proposedBreakdown}
             </h3>
 
             {!proposal && existingApproved && (
               <div className="p-4 rounded-xl bg-[#DCEFE3]/70 text-sm text-[#14532D] space-y-1">
                 <div className="font-semibold flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Approved Pricing on Record</span>
+                  <span>{pr.approvedOnRecord}</span>
                 </div>
                 <p className="font-mono-num text-xs">
-                  Selling Price: ₹{Number(existingApproved.suggested_selling_price).toLocaleString('en-IN')} · Price/Unit: ₹{Number(existingApproved.price_per_unit).toFixed(2)} · Worker Rate: ₹{Number(existingApproved.worker_rate_per_piece).toFixed(2)}/pc
+                  {pr.sellingPrice}: ₹{Number(existingApproved.suggested_selling_price).toLocaleString('en-IN')} · {pr.pricePerUnit}: ₹{Number(existingApproved.price_per_unit).toFixed(2)} · {pr.workerRate}: ₹{Number(existingApproved.worker_rate_per_piece).toFixed(2)}
                 </p>
               </div>
             )}
 
             {!proposal ? (
               <div className="py-10 text-center text-sm text-[#252525]/65">
-                Enter actual cost values on the left and select <strong>Calculate Transparent Price</strong> to inspect the exact breakdown.
+                {pr.emptyPrompt}
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="divide-y divide-[#075B62]/10 text-sm">
                   <div className="py-2.5 flex justify-between">
-                    <span className="text-[#252525]/75">Material Cost</span>
+                    <span className="text-[#252525]/75">{pr.materialRow}</span>
                     <span className="font-mono-num font-semibold">
                       ₹{proposal.calculations.materialCost.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="py-2.5 flex justify-between">
                     <span className="text-[#252525]/75">
-                      Labor Cost ({proposal.calculations.laborHours} hrs × ₹{proposal.calculations.laborRatePerHour}/hr)
+                      {formatMessage(pr.laborRow, {
+                        hours: proposal.calculations.laborHours,
+                        rate: proposal.calculations.laborRatePerHour,
+                      })}
                     </span>
                     <span className="font-mono-num font-semibold">
                       ₹{proposal.calculations.laborCost.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="py-2.5 flex justify-between">
-                    <span className="text-[#252525]/75">Overheads</span>
+                    <span className="text-[#252525]/75">{pr.overheadsRow}</span>
                     <span className="font-mono-num font-semibold">
                       ₹{proposal.calculations.overheadCost.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="py-2.5 flex justify-between font-bold text-[#124D52]">
-                    <span>Total Production Cost</span>
+                    <span>{pr.totalCostRow}</span>
                     <span className="font-mono-num">
                       ₹{proposal.calculations.totalProductionCost.toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="py-2.5 flex justify-between text-[#075B62]">
-                    <span>Expected SHG Margin ({proposal.calculations.profitMarginPct}%)</span>
+                    <span>{formatMessage(pr.expectedMarginRow, { pct: proposal.calculations.profitMarginPct })}</span>
                     <span className="font-mono-num font-semibold">
                       + ₹{proposal.calculations.expectedProfit.toLocaleString('en-IN')}
                     </span>
@@ -387,19 +395,19 @@ export function PricingPage() {
 
                 <div className="p-4 rounded-xl bg-[#075B62] text-white grid grid-cols-3 gap-3 text-center">
                   <div>
-                    <div className="text-[11px] text-white/80">Suggested Price</div>
+                    <div className="text-[11px] text-white/80">{pr.suggestedPrice}</div>
                     <div className="font-mono-num text-lg font-bold">
                       ₹{proposal.calculations.suggestedSellingPrice.toLocaleString('en-IN')}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-white/80">Price / Unit</div>
+                    <div className="text-[11px] text-white/80">{pr.priceUnitCard}</div>
                     <div className="font-mono-num text-lg font-bold">
                       ₹{proposal.calculations.pricePerUnit.toFixed(2)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-white/80">Member Piece Rate</div>
+                    <div className="text-[11px] text-white/80">{pr.memberPieceRate}</div>
                     <div className="font-mono-num text-lg font-bold">
                       ₹{proposal.calculations.workerRatePerPiece.toFixed(2)}
                     </div>
@@ -408,7 +416,7 @@ export function PricingPage() {
 
                 <div className="p-3.5 rounded-xl bg-[#FFF8EF] border border-[#075B62]/15 text-xs text-[#252525]/85 space-y-1.5">
                   <div className="font-semibold text-[#124D52]">
-                    Pricing Agent Summary ({proposal.explanationMode})
+                    {formatMessage(pr.agentSummary, { mode: proposal.explanationMode })}
                   </div>
                   <p>{proposal.aiExplanation}</p>
                   <p className="text-[#8274A8] font-medium">{proposal.fairnessAssessment}</p>
@@ -422,7 +430,7 @@ export function PricingPage() {
                       onClick={() => navigate(`/leader/allocation?orderId=${selectedOrderId}`)}
                       className="px-3 py-1.5 rounded-lg bg-[#14532D] text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0"
                     >
-                      <span>Allocate Work</span>
+                      <span>{pr.allocateWork}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -435,7 +443,7 @@ export function PricingPage() {
                   className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#124D52] text-white text-sm font-semibold hover:bg-[#075B62] inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{approving ? 'Approving...' : 'Approve Proposed Price'}</span>
+                  <span>{approving ? pr.approving : pr.approveBtn}</span>
                 </button>
               </div>
             )}

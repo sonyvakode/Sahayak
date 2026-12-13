@@ -5,7 +5,7 @@ import { SyncStateIndicator } from '../components/StatusText';
 import { useAuth } from '../context/AuthContext';
 import { useCloudSync } from '../context/CloudSyncContext';
 import { useOffline } from '../context/OfflineContext';
-import { LANGUAGE_OPTIONS } from '../i18n/translations';
+import { LANGUAGE_OPTIONS, formatMessage, getCopy } from '../i18n/translations';
 import { apiFetch } from '../lib/api';
 import type { LedgerEntry, SupportedLanguage } from '../types';
 
@@ -27,6 +27,8 @@ interface SystemStatus {
 
 export function SettingsPage() {
   const { user, language, setLanguage } = useAuth();
+  const copy = getCopy(language);
+  const s = copy.settings;
   const {
     cloudUser,
     cloudRole,
@@ -70,8 +72,8 @@ export function SettingsPage() {
 
   return (
     <WorkflowScreenLayout
-      pageTitle="Profile and Settings"
-      pageSubtitle="Cloud account, language preferences, offline sync queue, and audit ledger"
+      pageTitle={s.pageTitle}
+      pageSubtitle={s.pageSubtitle}
     >
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Cloud Account & Sync */}
@@ -82,17 +84,20 @@ export function SettingsPage() {
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-base font-bold text-[#124D52]">
-                Cloud Account &amp; Database Sync
+                {s.cloudSyncTitle}
               </h2>
               {cloudUser ? (
                 <p className="text-xs text-[#252525]/75 mt-0.5 truncate">
-                  Signed in as <span className="font-semibold">{cloudUser.displayName || cloudUser.email}</span>{' '}
-                  ({cloudRole === 'leader' ? 'SHG Leader' : 'SHG Member'}) · {cloudOrders.length} orders &amp;{' '}
-                  {cloudDatasets.length} datasets synced
+                  {formatMessage(s.signedInAs, {
+                    name: cloudUser.displayName || cloudUser.email || '',
+                    role: cloudRole === 'leader' ? copy.common.leaderRole : copy.common.memberRole,
+                    orders: cloudOrders.length,
+                    datasets: cloudDatasets.length,
+                  })}
                 </p>
               ) : (
                 <p className="text-xs text-[#252525]/70 mt-0.5">
-                  Sign in or register with Google to sync your SHG profile, orders, and datasets across sessions.
+                  {s.cloudSyncPrompt}
                 </p>
               )}
               {cloudError && <p className="text-xs text-[#991B1B] mt-1">{cloudError}</p>}
@@ -107,7 +112,7 @@ export function SettingsPage() {
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFF8EF] text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 inline-flex items-center gap-1.5"
             >
               <LogOut className="w-4 h-4" />
-              <span>Sign Out Cloud Account</span>
+              <span>{s.signOutCloud}</span>
             </button>
           ) : (
             <button
@@ -117,7 +122,7 @@ export function SettingsPage() {
               className="min-h-[44px] px-5 py-2 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] disabled:opacity-60 inline-flex items-center gap-2"
             >
               <Cloud className="w-4 h-4" />
-              <span>{syncBusy ? 'Connecting...' : 'Sign In / Register with Google'}</span>
+              <span>{syncBusy ? s.connecting : s.signInGoogle}</span>
             </button>
           )}
         </section>
@@ -126,10 +131,10 @@ export function SettingsPage() {
         <section className="grid md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-4">
             <h2 className="font-display text-base font-bold text-[#124D52]">
-              Language Preference
+              {s.languageTitle}
             </h2>
             <p className="text-xs text-[#252525]/70">
-              Used for navigation, voice intake, work instructions, and audio earnings summaries.
+              {s.languageDesc}
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               {LANGUAGE_OPTIONS.map((opt) => (
@@ -152,7 +157,7 @@ export function SettingsPage() {
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-[#124D52]">
-                Low-Connectivity & Offline Queue
+                {s.offlineTitle}
               </h2>
               <span
                 className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
@@ -160,12 +165,12 @@ export function SettingsPage() {
                 }`}
               >
                 {isOffline ? <WifiOff className="w-4 h-4" /> : <Wifi className="w-4 h-4" />}
-                {isOffline ? 'Offline' : 'Connected'}
+                {isOffline ? s.offline : s.connected}
               </span>
             </div>
 
             <p className="text-xs text-[#252525]/70">
-              Simulate rural low-network conditions to test local queuing of member production updates and automatic sync upon reconnection.
+              {s.offlineDesc}
             </p>
 
             <div className="flex flex-wrap gap-3">
@@ -178,7 +183,7 @@ export function SettingsPage() {
                     : 'bg-[#FFF8EF] border-[#075B62]/20 text-[#124D52]'
                 }`}
               >
-                {simulatedOffline ? 'Restore Connectivity (Go Online)' : 'Simulate Offline Mode'}
+                {simulatedOffline ? s.restoreConnectivity : s.simulateOffline}
               </button>
 
               <button
@@ -188,7 +193,7 @@ export function SettingsPage() {
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs font-semibold disabled:opacity-50 inline-flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                <span>Sync Queued Updates</span>
+                <span>{s.syncQueued}</span>
               </button>
             </div>
 
@@ -203,14 +208,14 @@ export function SettingsPage() {
           <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-base font-bold text-[#124D52]">
-                Local Sync Queue ({queuedItems.length})
+                {formatMessage(s.localQueueTitle, { count: queuedItems.length })}
               </h3>
               <button
                 type="button"
                 onClick={clearSyncedHistory}
                 className="text-xs font-semibold text-[#075B62] hover:underline"
               >
-                Clear Synced
+                {s.clearSynced}
               </button>
             </div>
             <div className="divide-y divide-[#075B62]/10 text-sm">
@@ -218,7 +223,7 @@ export function SettingsPage() {
                 <div key={q.clientOfflineId} className="py-2.5 flex items-center justify-between gap-2">
                   <div>
                     <span className="font-semibold">{q.productName}</span> · +{q.quantityReported}{' '}
-                    pcs ({q.orderId})
+                    {copy.common.pcs} ({q.orderId})
                   </div>
                   <SyncStateIndicator syncStatus={q.syncStatus} />
                 </div>
@@ -232,10 +237,10 @@ export function SettingsPage() {
           <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-3">
             <div className="flex items-center gap-2 text-[#124D52]">
               <Shield className="w-4 h-4" />
-              <h3 className="font-display text-base font-bold">Data Privacy & Consent</h3>
+              <h3 className="font-display text-base font-bold">{s.privacyTitle}</h3>
             </div>
             <p className="text-xs text-[#252525]/75">
-              Your work capacity and quality records are used only with your consent to recommend fair group allocations. Your personal earnings audio and payout amounts remain private to you and group payout approval.
+              {s.privacyDesc}
             </p>
             <div className="flex items-center gap-3">
               <button
@@ -243,12 +248,12 @@ export function SettingsPage() {
                 onClick={() => handleConsentToggle(!consentGiven)}
                 className="min-h-[44px] px-4 py-2 rounded-xl border border-[#075B62]/25 text-xs font-semibold text-[#124D52]"
               >
-                {consentGiven ? 'Consent Active (Click to Withdraw)' : 'Grant Consent'}
+                {consentGiven ? s.consentActive : s.grantConsent}
               </button>
               {consentSaved && (
                 <span className="inline-flex items-center gap-1 text-xs text-[#14532D] font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Saved to ledger
+                  {s.savedToLedger}
                 </span>
               )}
             </div>
@@ -261,31 +266,31 @@ export function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#075B62]/10">
               <h3 className="font-display text-base font-bold text-[#124D52] flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-[#075B62]" />
-                <span>Multi-Agent & Speech Adapter Status</span>
+                <span>{s.agentStatusTitle}</span>
               </h3>
               <span className="text-xs text-[#8274A8] font-medium">
-                Orchestrator: {status.orchestrationMode}
+                {formatMessage(s.orchestratorLabel, { mode: status.orchestrationMode })}
               </span>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3.5 rounded-xl bg-[#FFF8EF] border border-[#075B62]/10">
-                <div className="font-semibold text-[#124D52]">Gemini Reasoning</div>
+                <div className="font-semibold text-[#124D52]">{s.geminiLabel}</div>
                 <div className="mt-1 text-[#252525]/75">
-                  {status.geminiConfigured ? 'Connected (Server-side)' : 'Demo Fallback Active'}
+                  {status.geminiConfigured ? s.geminiConnected : s.geminiFallback}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-[#FFF8EF] border border-[#075B62]/10">
-                <div className="font-semibold text-[#124D52]">Speech-to-Text (STT)</div>
+                <div className="font-semibold text-[#124D52]">{s.sttLabel}</div>
                 <div className="mt-1 text-[#252525]/75">
-                  Active: {status.speech.stt.activeProvider} · Bhashini Hook:{' '}
-                  {status.speech.stt.bhashiniConfigured ? 'Configured' : 'Adapter Ready'}
+                  {formatMessage(s.activeLabel, { provider: status.speech.stt.activeProvider })} · {s.bhashiniHook}:{' '}
+                  {status.speech.stt.bhashiniConfigured ? s.configured : s.adapterReady}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-[#FFF8EF] border border-[#075B62]/10">
-                <div className="font-semibold text-[#124D52]">Text-to-Speech (TTS)</div>
+                <div className="font-semibold text-[#124D52]">{s.ttsLabel}</div>
                 <div className="mt-1 text-[#252525]/75">
-                  Active: {status.speech.tts.activeProvider}
+                  {formatMessage(s.activeLabel, { provider: status.speech.tts.activeProvider })}
                 </div>
               </div>
             </div>
@@ -307,7 +312,7 @@ export function SettingsPage() {
         {/* Append-only Activity Ledger */}
         <section className="bg-white rounded-2xl border border-[#075B62]/12 p-5 space-y-3">
           <h3 className="font-display text-base font-bold text-[#124D52]">
-            Append-Only Audit Ledger
+            {s.auditLedgerTitle}
           </h3>
           <div className="divide-y divide-[#075B62]/10 text-xs">
             {ledger.slice(0, 15).map((entry) => (

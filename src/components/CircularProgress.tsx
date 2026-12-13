@@ -1,3 +1,6 @@
+import { useAuth } from '../context/AuthContext';
+import { getCopy } from '../i18n/translations';
+
 export function CircularProgress({
   completed,
   pending,
@@ -9,6 +12,8 @@ export function CircularProgress({
   total: number;
   size?: number;
 }) {
+  const { language } = useAuth();
+  const copy = getCopy(language);
   const pct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
   const strokeWidth = 14;
   const radius = (size - strokeWidth) / 2;
@@ -20,7 +25,7 @@ export function CircularProgress({
       className="relative inline-flex items-center justify-center"
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${pct}% completed: ${completed} completed, ${pending} pending out of ${total}`}
+      aria-label={`${pct}% ${copy.common.completed}: ${completed}, ${pending} ${copy.common.pending} / ${total}`}
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle
@@ -49,9 +54,9 @@ export function CircularProgress({
         <span className="font-mono-num text-2xl font-bold text-[#124D52] leading-tight">
           {completed}
         </span>
-        <span className="text-[11px] font-semibold text-[#075B62]">Completed</span>
+        <span className="text-[11px] font-semibold text-[#075B62]">{copy.common.completed}</span>
         <span className="text-[11px] text-[#777777] font-mono-num mt-0.5">
-          {pending} Pending
+          {pending} {copy.common.pending}
         </span>
       </div>
     </div>

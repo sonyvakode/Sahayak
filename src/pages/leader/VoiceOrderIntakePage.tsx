@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Mic,
@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
 import { WorkflowScreenLayout } from '../../components/WorkflowScreenLayout';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { SupportedLanguage } from '../../types';
 
@@ -58,12 +60,17 @@ export function VoiceOrderIntakePage({
   shell?: 'workflow' | 'portal';
 }) {
   const navigate = useNavigate();
-  const [intakeLanguage, setIntakeLanguage] = useState<SupportedLanguage>('te');
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const v = copy.voiceIntake;
+
+  const [intakeLanguage, setIntakeLanguage] = useState<SupportedLanguage>(language);
   const [recording, setRecording] = useState(false);
-  const [recordingStatus, setRecordingStatus] = useState('Listening ready · Demo fallback active');
+  const [statusKey, setStatusKey] = useState<string | null>(null);
   const [transcript, setTranscript] = useState(
-    'We need 500 cotton bags. Delivery required in 20 days.'
+    () => DEMO_SAMPLES.find((s) => s.lang === language)?.transcript || DEMO_SAMPLES[3].transcript
   );
+  const [transcriptEdited, setTranscriptEdited] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extracted, setExtracted] = useState<ExtractedDraft | null>({
     productName: 'Cotton Bags',
@@ -87,11 +94,21 @@ export function VoiceOrderIntakePage({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
+  useEffect(() => {
+    setIntakeLanguage(language);
+    if (!transcriptEdited) {
+      const sample = DEMO_SAMPLES.find((s) => s.lang === language) || DEMO_SAMPLES[3];
+      setTranscript(sample.transcript);
+    }
+  }, [language, transcriptEdited]);
+
+  const recordingStatus = statusKey ?? v.listeningReady;
+
   const startRecording = async () => {
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setRecording(true);
-      setRecordingStatus('Demo listening active... Tap Stop to transcribe');
+      setStatusKey(v.demoListeningActive);
       return;
     }
 
@@ -107,7 +124,7 @@ export function VoiceOrderIntakePage({
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        setRecordingStatus('Transcribing voice note...');
+        setStatusKey(v.transcribing);
 
         const reader = new FileReader();
         reader.onloadend = async () => {
@@ -128,16 +145,13 @@ export function VoiceOrderIntakePage({
 
             if (stt.transcript) {
               setTranscript(stt.transcript);
-              setRecordingStatus(`Transcribed via ${stt.provider}`);
+              setTranscriptEdited(true);
+              setStatusKey(formatMessage(v.transcribedVia, { provider: stt.provider }));
             } else {
-              setRecordingStatus(
-                'Demo Mode: Speech key not configured. Edit or tap a regional transcript below.'
-              );
+              setStatusKey(v.demoNoSpeechKey);
             }
           } catch {
-            setRecordingStatus(
-              'Demo Mode: Edit or tap a regional transcript below to test extraction.'
-            );
+            setStatusKey(v.demoFallbackPrompt);
           }
         };
         reader.readAsDataURL(blob);
@@ -146,10 +160,10 @@ export function VoiceOrderIntakePage({
       mediaRecorderRef.current = recorder;
       recorder.start();
       setRecording(true);
-      setRecordingStatus('Listening... Speak your order clearly');
+      setStatusKey(v.listeningSpeak);
     } catch {
       setRecording(true);
-      setRecordingStatus('Demo listening mode active (mic permission unavailable). Tap Stop.');
+      setStatusKey(v.demoMicUnavailable);
     }
   };
 
@@ -159,7 +173,8 @@ export function VoiceOrderIntakePage({
     } else {
       const preset = DEMO_SAMPLES.find((s) => s.lang === intakeLanguage) || DEMO_SAMPLES[3];
       setTranscript(preset.transcript);
-      setRecordingStatus(`Demo speech captured (${preset.label})`);
+      setTranscriptEdited(false);
+      setStatusKey(formatMessage(v.demoSpeechCaptured, { label: preset.label }));
     }
     setRecording(false);
   };
@@ -190,7 +205,7 @@ export function VoiceOrderIntakePage({
     const qtyNum = parseInt(quantity, 10);
     const daysNum = parseInt(deadlineDays, 10);
     if (!productName.trim() || !qtyNum || qtyNum <= 0 || !daysNum || daysNum <= 0) {
-      setError('Please provide valid product name, quantity, and delivery deadline in days.');
+      setError(v.validationError);
       return;
     }
 
@@ -224,12 +239,12 @@ export function VoiceOrderIntakePage({
       {/* Group Banner & Greeting */}
       <div className="text-center space-y-2 pt-1">
         <div className="inline-flex items-center px-3 py-1 rounded-xl bg-[#E9E3F5] text-xs font-bold text-[#124D52]">
-          Saraswati Mahila SHG
+          {copy.common.shgName}
         </div>
         <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#124D52]">
-          Welcome! Tell me what you need.
+          {v.greeting}
         </h2>
-        <p className="text-sm text-[#777777]">Speak now or tap the microphone to place an order.</p>
+        <p className="text-sm text-[#777777]">{v.instruction}</p>
       </div>
 
       <div className="flex flex-col items-center justify-center py-2 space-y-4">
@@ -243,7 +258,7 @@ export function VoiceOrderIntakePage({
           <button
             type="button"
             onClick={recording ? stopRecording : startRecording}
-            aria-label={recording ? 'Stop recording' : 'Tap mic to order'}
+            aria-label={recording ? v.stopRecording : v.tapMic}
             className={`relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
               recording
                 ? 'bg-[#D9534F] text-white'
@@ -272,7 +287,7 @@ export function VoiceOrderIntakePage({
       {/* Regional Language Selection */}
       <div className="space-y-2">
         <div className="text-xs font-semibold text-[#777777] text-center">
-          Select Spoken Language
+          {v.selectSpokenLanguage}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {DEMO_SAMPLES.map((sample) => (
@@ -282,7 +297,8 @@ export function VoiceOrderIntakePage({
               onClick={() => {
                 setIntakeLanguage(sample.lang);
                 setTranscript(sample.transcript);
-                setRecordingStatus(`Loaded ${sample.label} voice transcript`);
+                setTranscriptEdited(false);
+                setStatusKey(formatMessage(v.loadedTranscript, { label: sample.label }));
               }}
               className={`min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
                 intakeLanguage === sample.lang
@@ -300,7 +316,7 @@ export function VoiceOrderIntakePage({
       <div className="p-4 rounded-2xl bg-[#FFF8EF] border border-[#075B62]/15 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor="live-transcript" className="text-xs font-bold text-[#124D52]">
-            Live Transcription (Demo / Editable Fallback)
+            {v.liveTranscription}
           </label>
           <button
             type="button"
@@ -309,14 +325,17 @@ export function VoiceOrderIntakePage({
             className="px-3.5 py-1.5 rounded-xl bg-[#E9E3F5] text-[#124D52] text-xs font-semibold hover:bg-[#8274A8] hover:text-white inline-flex items-center gap-1.5 transition-colors min-h-[36px]"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{extracting ? 'Extracting...' : 'Extract Order Info'}</span>
+            <span>{extracting ? v.extracting : v.extractOrderInfo}</span>
           </button>
         </div>
         <textarea
           id="live-transcript"
           rows={2}
           value={transcript}
-          onChange={(e) => setTranscript(e.target.value)}
+          onChange={(e) => {
+            setTranscript(e.target.value);
+            setTranscriptEdited(true);
+          }}
           className="w-full p-3 rounded-xl border border-[#075B62]/15 bg-white text-sm text-[#252525] focus:outline-none focus:ring-2 focus:ring-[#075B62]"
         />
       </div>
@@ -336,18 +355,18 @@ export function VoiceOrderIntakePage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-[#124D52]">
               <CheckCircle2 className="w-4 h-4 text-[#075B62]" />
-              Extracted Order Information
+              {v.extractedInfo}
             </span>
             <span className="inline-flex items-center gap-1 text-xs text-[#777777]">
               <Edit3 className="w-3.5 h-3.5" />
-              Tap any field to edit
+              {v.tapToEdit}
             </span>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-[#777777] mb-1">
-                Product Name
+                {v.productName}
               </label>
               <input
                 type="text"
@@ -359,7 +378,7 @@ export function VoiceOrderIntakePage({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#777777] mb-1">
-                Buyer / Customer
+                {v.buyerCustomer}
               </label>
               <input
                 type="text"
@@ -370,7 +389,7 @@ export function VoiceOrderIntakePage({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#777777] mb-1">
-                Quantity (Pieces)
+                {v.quantityPieces}
               </label>
               <input
                 type="number"
@@ -383,7 +402,7 @@ export function VoiceOrderIntakePage({
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#777777] mb-1">
-                Delivery Deadline (Days)
+                {v.deliveryDeadlineDays}
               </label>
               <input
                 type="number"
@@ -401,7 +420,7 @@ export function VoiceOrderIntakePage({
             disabled={creating}
             className="w-full min-h-[52px] px-6 py-3 rounded-2xl bg-[#075B62] text-white text-base font-bold hover:bg-[#124D52] transition-colors shadow-sm"
           >
-            {creating ? 'Creating Order...' : 'Confirm Order'}
+            {creating ? v.creatingOrder : v.confirmOrder}
           </button>
         </form>
       )}
@@ -413,26 +432,26 @@ export function VoiceOrderIntakePage({
   }
 
   return (
-    <AppShell title="Voice Order Intake">
+    <AppShell title={v.pageTitle}>
       <div className="max-w-3xl mx-auto">
         <div className="bg-white rounded-3xl border border-[#075B62]/15 shadow-sm p-5 sm:p-8 space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-[#075B62]/10">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              aria-label="Go back"
+              aria-label={copy.common.goBack}
               className="w-11 h-11 rounded-xl bg-[#FFF8EF] text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60 transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <div className="text-center">
-              <h2 className="font-display text-lg font-bold text-[#124D52]">Voice Order Intake</h2>
-              <p className="text-xs font-medium text-[#8274A8]">Saraswati Mahila SHG</p>
+              <h2 className="font-display text-lg font-bold text-[#124D52]">{v.pageTitle}</h2>
+              <p className="text-xs font-medium text-[#8274A8]">{copy.common.shgName}</p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/leader/dashboard')}
-              aria-label="Close to dashboard"
+              aria-label={copy.common.closeToDashboard}
               className="w-11 h-11 rounded-xl bg-[#FFF8EF] text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60 transition-colors"
             >
               <X className="w-5 h-5" />

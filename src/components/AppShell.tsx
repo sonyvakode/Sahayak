@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOffline } from '../context/OfflineContext';
-import { LANGUAGE_OPTIONS, UI_COPY } from '../i18n/translations';
+import { LANGUAGE_OPTIONS, getCopy } from '../i18n/translations';
 import type { SupportedLanguage } from '../types';
 
 export function AppShell({
@@ -40,7 +40,7 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (!user) return null;
-  const copy = UI_COPY[language];
+  const copy = getCopy(language);
 
   const leaderLinks = [
     { to: '/leader/dashboard', label: copy.leaderNav.dashboard, icon: LayoutDashboard },
@@ -96,7 +96,7 @@ export function AppShell({
             SahayakSHG
           </div>
           <p className="text-xs text-[#252525]/70 mt-1 truncate">
-            {group?.name || 'Saraswati Mahila SHG'}
+            {group?.name || copy.common.shgName}
           </p>
         </div>
 
@@ -106,7 +106,7 @@ export function AppShell({
             className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[44px] whitespace-nowrap text-[#8274A8] hover:bg-[#E9E3F5]/60 hover:text-[#075B62]"
           >
             <Mic className="w-4 h-4 shrink-0" />
-            <span className="truncate">Guided 5-Screen App</span>
+            <span className="truncate">{copy.common.guidedApp}</span>
           </NavLink>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -132,8 +132,8 @@ export function AppShell({
           <div className="px-2">
             <div className="text-sm font-semibold text-[#252525] truncate">{user.name}</div>
             <div className="text-xs text-[#252525]/65">
-              {user.role === 'leader' ? 'SHG Leader' : 'SHG Member'}
-              {user.isDemo ? ' · Demo Account' : ''}
+              {user.role === 'leader' ? copy.common.leaderRole : copy.common.memberRole}
+              {user.isDemo ? ` · ${copy.common.demoAccount}` : ''}
             </div>
           </div>
           <button
@@ -155,7 +155,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={copy.common.openMenu}
               className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#075B62] hover:bg-[#E9E3F5]/50"
             >
               <Menu className="w-5 h-5" />
@@ -192,7 +192,7 @@ export function AppShell({
 
             {/* Language Selector */}
             <label htmlFor="global-lang-select" className="sr-only">
-              Language
+              {copy.common.language}
             </label>
             <select
               id="global-lang-select"
@@ -254,7 +254,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
+                aria-label={copy.common.closeMenu}
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#252525]"
               >
                 <X className="w-5 h-5" />
@@ -268,7 +268,7 @@ export function AppShell({
                 className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium min-h-[44px] text-[#8274A8] hover:bg-[#E9E3F5]/50 hover:text-[#075B62]"
               >
                 <Mic className="w-4 h-4 shrink-0" />
-                <span>Guided 5-Screen App</span>
+                <span>{copy.common.guidedApp}</span>
               </NavLink>
               {navItems.map((item) => {
                 const Icon = item.icon;

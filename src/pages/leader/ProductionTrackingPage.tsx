@@ -14,6 +14,8 @@ import { AppShell } from '../../components/AppShell';
 import { WorkflowScreenLayout } from '../../components/WorkflowScreenLayout';
 import { CircularProgress } from '../../components/CircularProgress';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import { getMemberAvatar } from '../../lib/memberAvatars';
 import type { OrderRecord } from '../../types';
@@ -49,6 +51,9 @@ export function ProductionTrackingPage({
 }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const pt = copy.productionTracking;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState(
     searchParams.get('orderId') || 'ORD-2026-0012'
@@ -131,7 +136,10 @@ export function ProductionTrackingPage({
         }),
       });
       setFeedbackMsg(
-        `Updated completed production for ${activeMemberSnap.member_name} to ${completedInput} pieces.`
+        formatMessage(pt.updatedProdMsg, {
+          name: activeMemberSnap.member_name,
+          qty: completedInput,
+        })
       );
       loadTracking(selectedOrderId, activeMemberSnap.member_id);
     } catch (err) {
@@ -159,7 +167,11 @@ export function ProductionTrackingPage({
         }),
       });
       setFeedbackMsg(
-        `Updated quality inspection for ${activeMemberSnap.member_name}: ${acceptedInput} accepted, ${reworkInput} needs rework. Payouts recalculated.`
+        formatMessage(pt.updatedQcMsg, {
+          name: activeMemberSnap.member_name,
+          accepted: acceptedInput,
+          rework: reworkInput,
+        })
       );
       setQcNotes('');
       loadTracking(selectedOrderId, activeMemberSnap.member_id);
@@ -188,17 +200,17 @@ export function ProductionTrackingPage({
       <div className="p-4 rounded-2xl bg-[#FFF8EF] border border-[#075B62]/12 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-mono-num text-xs font-semibold text-[#8274A8]">
-            Order #{selectedOrderId} · Delivery deadline: {deadlineDays} days
+            {copy.workAllocation.orderPrefix}{selectedOrderId} · {pt.deliveryDeadline}: {deadlineDays} {copy.common.days}
           </div>
           <div className="font-display text-base font-bold text-[#124D52]">
             {currentOrderMeta?.product_name || 'Cotton Bags'} ·{' '}
-            <span className="font-mono-num">{c?.totalOrderQty ?? 500} total</span>
+            <span className="font-mono-num">{c?.totalOrderQty ?? 500} {pt.totalSuffix}</span>
           </div>
         </div>
         <select
           value={selectedOrderId}
           onChange={(e) => setSelectedOrderId(e.target.value)}
-          aria-label="Select order"
+          aria-label={copy.workAllocation.selectOrderAria}
           className="min-h-[42px] px-3.5 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-semibold text-[#124D52]"
         >
           {orders.map((o) => (
@@ -223,35 +235,42 @@ export function ProductionTrackingPage({
                 size={200}
               />
               <div className="mt-2 text-xs font-mono-num font-semibold text-[#777777]">
-                {c.totalCompletedQty} completed · {c.pendingQty} pending · {c.totalOrderQty} total
+                {formatMessage(pt.completedSummary, {
+                  completed: c.totalCompletedQty,
+                  pending: c.pendingQty,
+                  total: c.totalOrderQty,
+                })}
               </div>
             </div>
 
             <div className="md:col-span-7 space-y-3">
               <div className="text-sm font-display font-bold text-[#124D52]">
-                Quality Inspection Status
+                {pt.qualityStatusTitle}
               </div>
               <p className="text-xs text-[#777777]">
-                Production completion ({c.totalCompletedQty} pcs) is tracked separately from quality-accepted pieces ({c.acceptedPieces} pcs). Payouts apply only to accepted pieces.
+                {formatMessage(pt.qualityStatusDesc, {
+                  completed: c.totalCompletedQty,
+                  accepted: c.acceptedPieces,
+                })}
               </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-4 rounded-2xl bg-[#DCEFE3] text-[#14532D] space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Accepted</span>
+                    <span>{pt.acceptedLabel}</span>
                   </div>
                   <div className="font-mono-num text-3xl font-bold">{c.acceptedPieces}</div>
-                  <div className="text-[11px] font-medium">Approved for payout</div>
+                  <div className="text-[11px] font-medium">{pt.approvedForPayout}</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#F2A15A]/25 text-[#7C2D12] space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold">
                     <RotateCcw className="w-4 h-4" />
-                    <span>Needs Rework</span>
+                    <span>{pt.needsReworkLabel}</span>
                   </div>
                   <div className="font-mono-num text-3xl font-bold">{c.reworkPieces}</div>
-                  <div className="text-[11px] font-medium">Excluded until fixed</div>
+                  <div className="text-[11px] font-medium">{pt.excludedUntilFixed}</div>
                 </div>
               </div>
 
@@ -261,13 +280,13 @@ export function ProductionTrackingPage({
                 <div className="space-y-1">
                   <div>
                     <span className="font-bold">
-                      Delivery Deadline Alert ({c.remainingDays} days remaining):
+                      {formatMessage(pt.deadlineAlertTitle, { days: c.remainingDays })}
                     </span>{' '}
                     {c.aiAdvisory}
                   </div>
                   {supportNeededMembers.length > 0 && (
                     <div className="font-medium">
-                      Support focus: {supportNeededMembers.map((m) => m.member_name).join(', ')}.
+                      {pt.supportFocus}: {supportNeededMembers.map((m) => m.member_name).join(', ')}.
                     </div>
                   )}
                 </div>
@@ -279,13 +298,13 @@ export function ProductionTrackingPage({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-[#124D52]">
-                Individual Production &amp; Quality Breakdown
+                {pt.breakdownTitle}
               </h2>
               <Link
                 to={`/leader/quality?orderId=${selectedOrderId}`}
                 className="text-xs font-semibold text-[#075B62] hover:underline"
               >
-                Attach Sample Photo
+                {pt.attachSamplePhoto}
               </Link>
             </div>
 
@@ -319,7 +338,7 @@ export function ProductionTrackingPage({
                             {m.member_name}
                           </div>
                           <div className="text-[11px] font-mono-num text-[#777777]">
-                            Completed: <strong className="text-[#124D52]">{m.completed_qty}</strong> /{' '}
+                            {pt.completedLabel}: <strong className="text-[#124D52]">{m.completed_qty}</strong> /{' '}
                             {m.allocated_qty} ({pct}%)
                           </div>
                         </div>
@@ -338,10 +357,10 @@ export function ProductionTrackingPage({
                     {/* Member-Level Quality Reconciliation */}
                     <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-mono-num">
                       <span className="px-2.5 py-1 rounded-lg bg-[#DCEFE3] text-[#14532D] font-bold">
-                        Accepted: {m.accepted_qty}
+                        {pt.acceptedBadge}: {m.accepted_qty}
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-[#F2A15A]/25 text-[#7C2D12] font-bold">
-                        Needs Rework: {m.rework_qty}
+                        {pt.reworkBadge}: {m.rework_qty}
                       </span>
                     </div>
                   </button>
@@ -370,18 +389,18 @@ export function ProductionTrackingPage({
             >
               <div className="flex items-center gap-2 font-display text-sm font-bold text-[#124D52]">
                 <ClipboardCheck className="w-4 h-4 text-[#075B62]" />
-                <span>Update Completed Quantity</span>
+                <span>{pt.updateCompletedTitle}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#777777] mb-1">
-                    Member
+                    {pt.memberLabel}
                   </label>
                   <select
                     value={selectedMemberId}
                     onChange={(e) => handleSelectMember(e.target.value)}
-                    aria-label="Member for production update"
+                    aria-label={pt.memberLabel}
                     className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-semibold"
                   >
                     {tracking.memberSnapshots.map((m) => (
@@ -394,7 +413,7 @@ export function ProductionTrackingPage({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#777777] mb-1">
-                    Completed (Max {activeMemberSnap?.allocated_qty ?? 125})
+                    {formatMessage(pt.completedMax, { max: activeMemberSnap?.allocated_qty ?? 125 })}
                   </label>
                   <input
                     type="number"
@@ -402,7 +421,7 @@ export function ProductionTrackingPage({
                     max={activeMemberSnap?.allocated_qty ?? 500}
                     value={completedInput}
                     onChange={(e) => setCompletedInput(e.target.value)}
-                    aria-label="Member completed quantity"
+                    aria-label={pt.updateCompletedTitle}
                     className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-mono-num font-bold"
                   />
                 </div>
@@ -413,7 +432,7 @@ export function ProductionTrackingPage({
                 disabled={savingProd}
                 className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#124D52] text-white text-xs font-bold hover:bg-[#075B62]"
               >
-                {savingProd ? 'Updating...' : 'Save Production Progress'}
+                {savingProd ? pt.updating : pt.saveProductionProgress}
               </button>
             </form>
 
@@ -423,33 +442,33 @@ export function ProductionTrackingPage({
             >
               <div className="flex items-center gap-2 font-display text-sm font-bold text-[#124D52]">
                 <ShieldCheck className="w-4 h-4 text-[#075B62]" />
-                <span>Update Quality Inspection</span>
+                <span>{pt.updateQualityTitle}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#777777] mb-1">
-                    Accepted Pieces
+                    {pt.acceptedPiecesLabel}
                   </label>
                   <input
                     type="number"
                     min={0}
                     value={acceptedInput}
                     onChange={(e) => setAcceptedInput(e.target.value)}
-                    aria-label="Member accepted pieces"
+                    aria-label={pt.acceptedPiecesLabel}
                     className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-mono-num font-bold"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#777777] mb-1">
-                    Needs Rework
+                    {pt.needsReworkInputLabel}
                   </label>
                   <input
                     type="number"
                     min={0}
                     value={reworkInput}
                     onChange={(e) => setReworkInput(e.target.value)}
-                    aria-label="Member rework pieces"
+                    aria-label={pt.needsReworkInputLabel}
                     className="w-full min-h-[42px] px-3 py-1.5 rounded-xl border border-[#F2A15A]/45 bg-white text-xs font-mono-num font-bold"
                   />
                 </div>
@@ -460,7 +479,7 @@ export function ProductionTrackingPage({
                   type="text"
                   value={qcNotes}
                   onChange={(e) => setQcNotes(e.target.value)}
-                  placeholder="Inspection note..."
+                  placeholder={pt.inspectionNotePlaceholder}
                   className="flex-1 min-w-0 min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/15 bg-white text-xs"
                 />
                 <button
@@ -468,7 +487,7 @@ export function ProductionTrackingPage({
                   disabled={savingQc}
                   className="min-h-[42px] px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs font-bold hover:bg-[#124D52] whitespace-nowrap"
                 >
-                  {savingQc ? 'Saving...' : 'Save QC'}
+                  {savingQc ? pt.saving : pt.saveQc}
                 </button>
               </div>
             </form>
@@ -480,7 +499,7 @@ export function ProductionTrackingPage({
                 to={payoutRoute}
                 className="min-h-[48px] px-6 py-3 rounded-2xl bg-[#075B62] text-white text-sm font-bold hover:bg-[#124D52] inline-flex items-center gap-2"
               >
-                <span>Open Payout Summary</span>
+                <span>{pt.openPayoutSummary}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -499,26 +518,26 @@ export function ProductionTrackingPage({
   }
 
   return (
-    <AppShell title="Order Progress & Quality">
+    <AppShell title={pt.pageTitle}>
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#075B62]/10">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Go back"
+            aria-label={copy.common.goBack}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="text-center">
             <h2 className="font-display text-lg font-bold text-[#124D52]">
-              Order Progress &amp; Quality
+              {pt.pageTitle}
             </h2>
           </div>
           <button
             type="button"
             onClick={() => navigate('/leader/dashboard')}
-            aria-label="Close to dashboard"
+            aria-label={copy.common.closeToDashboard}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <X className="w-5 h-5" />

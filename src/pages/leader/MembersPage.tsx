@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { UserPlus, Users, CheckCircle2 } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { MemberRecord, SupportedLanguage } from '../../types';
 
 export function MembersPage() {
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const mb = copy.members;
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [skills, setSkills] = useState('Cotton stitching, Finishing');
   const [dailyCapacity, setDailyCapacity] = useState('14');
-  const [preferredLanguage, setPreferredLanguage] = useState<SupportedLanguage>('te');
+  const [preferredLanguage, setPreferredLanguage] = useState<SupportedLanguage>(language);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +47,7 @@ export function MembersPage() {
           preferredLanguage,
         }),
       });
-      setMsg(`Registered ${name} in Saraswati Mahila SHG (demo PIN 1234).`);
+      setMsg(formatMessage(mb.registeredMsg, { name }));
       setName('');
       setPhone('');
       loadMembers();
@@ -65,7 +70,7 @@ export function MembersPage() {
   };
 
   return (
-    <AppShell title="SHG Members">
+    <AppShell title={mb.pageTitle}>
       <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleAddMember}
@@ -74,20 +79,20 @@ export function MembersPage() {
           <div className="flex items-center gap-2 pb-3 border-b border-[#075B62]/10">
             <UserPlus className="w-5 h-5 text-[#075B62]" />
             <h2 className="font-display text-base font-bold text-[#124D52]">
-              Register SHG Member
+              {mb.registerTitle}
             </h2>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-              Full Name
+              {mb.fullName}
             </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Sunitaamma K."
+              placeholder={mb.namePlaceholder}
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm"
             />
           </div>
@@ -95,7 +100,7 @@ export function MembersPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                Phone Number
+                {mb.phoneNumber}
               </label>
               <input
                 type="text"
@@ -109,7 +114,7 @@ export function MembersPage() {
 
             <div>
               <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-                Daily Capacity (Pcs)
+                {mb.dailyCapacity}
               </label>
               <input
                 type="number"
@@ -123,7 +128,7 @@ export function MembersPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-              Craft Skills
+              {mb.craftSkills}
             </label>
             <input
               type="text"
@@ -135,7 +140,7 @@ export function MembersPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#252525]/80 mb-1">
-              Preferred Audio Language
+              {mb.preferredAudioLang}
             </label>
             <select
               value={preferredLanguage}
@@ -164,7 +169,7 @@ export function MembersPage() {
             disabled={saving}
             className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#075B62] text-white text-sm font-semibold hover:bg-[#124D52]"
           >
-            {saving ? 'Registering...' : 'Register Member'}
+            {saving ? mb.registering : mb.registerBtn}
           </button>
         </form>
 
@@ -172,7 +177,7 @@ export function MembersPage() {
           <div className="flex items-center justify-between pb-3 border-b border-[#075B62]/10">
             <h2 className="font-display text-base font-bold text-[#124D52] flex items-center gap-2">
               <Users className="w-4 h-4 text-[#075B62]" />
-              <span>Group Directory ({members.length})</span>
+              <span>{formatMessage(mb.groupDirectory, { count: members.length })}</span>
             </h2>
           </div>
 
@@ -194,9 +199,9 @@ export function MembersPage() {
                     </div>
                     <div className="text-xs text-[#252525]/75">{m.skills}</div>
                     <div className="text-xs text-[#8274A8] font-mono-num">
-                      {m.daily_capacity}/day capacity · Past workload {m.past_workload} pcs · Lang:{' '}
-                      {m.preferred_language.toUpperCase()} · Consent:{' '}
-                      {m.consent_given ? 'Granted' : 'Withdrawn'}
+                      {m.daily_capacity}/{copy.common.days} · {mb.pastWorkload} {m.past_workload} {copy.common.pcs} · {mb.langLabel}:{' '}
+                      {m.preferred_language.toUpperCase()} · {mb.consentLabel}:{' '}
+                      {m.consent_given ? copy.common.granted : copy.common.withdrawn}
                     </div>
                   </div>
 
@@ -208,12 +213,12 @@ export function MembersPage() {
                         e.target.value as 'available' | 'limited' | 'unavailable'
                       )
                     }
-                    aria-label={`Availability for ${m.name}`}
+                    aria-label={`${m.name}`}
                     className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-semibold text-[#124D52]"
                   >
-                    <option value="available">Available</option>
-                    <option value="limited">Limited</option>
-                    <option value="unavailable">Unavailable</option>
+                    <option value="available">{copy.common.available}</option>
+                    <option value="limited">{copy.common.limited}</option>
+                    <option value="unavailable">{copy.common.unavailable}</option>
                   </select>
                 </div>
               ))}

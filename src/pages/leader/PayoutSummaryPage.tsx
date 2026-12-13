@@ -11,6 +11,8 @@ import {
 import { AppShell } from '../../components/AppShell';
 import { WorkflowScreenLayout } from '../../components/WorkflowScreenLayout';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import { getMemberAvatar } from '../../lib/memberAvatars';
 import type { OrderRecord } from '../../types';
@@ -51,6 +53,9 @@ export function PayoutSummaryPage({
 }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const ps = copy.payoutSummary;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState(
     searchParams.get('orderId') || 'ORD-2026-0012'
@@ -84,9 +89,7 @@ export function PayoutSummaryPage({
         body: JSON.stringify({ orderId: selectedOrderId }),
       });
       setConfirmOpen(false);
-      setMsg(
-        `Group payout approved for ${selectedOrderId}. Status: Approved by Group (transfer awaits external payment rail confirmation).`
-      );
+      setMsg(formatMessage(ps.approvedToast, { orderId: selectedOrderId }));
       loadPayouts(selectedOrderId);
     } finally {
       setApproving(false);
@@ -107,16 +110,16 @@ export function PayoutSummaryPage({
         <div className="p-4 rounded-2xl bg-[#FFF8EF] border border-[#075B62]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="font-mono-num text-xs font-semibold text-[#8274A8]">
-              Order #{selectedOrderId} · {currentOrder?.product_name || 'Cotton Bags'}
+              {copy.workAllocation.orderPrefix}{selectedOrderId} · {currentOrder?.product_name || 'Cotton Bags'}
             </div>
             <div className="font-mono-num text-xl font-bold text-[#075B62] mt-0.5">
-              Rate per accepted piece: ₹{unitRate}
+              {ps.ratePerAcceptedPiece}: ₹{unitRate}
             </div>
           </div>
           <select
             value={selectedOrderId}
             onChange={(e) => setSelectedOrderId(e.target.value)}
-            aria-label="Select order for payout"
+            aria-label={copy.workAllocation.selectOrderAria}
             className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-semibold text-[#124D52]"
           >
             {orders.map((o) => (
@@ -139,7 +142,7 @@ export function PayoutSummaryPage({
             {/* Individual Member Payout Cards */}
             {data.payouts.length === 0 ? (
               <p className="py-8 text-center text-sm text-[#777777]">
-                No accepted pieces recorded for {data.orderId} yet.
+                {formatMessage(ps.noAcceptedPieces, { orderId: data.orderId })}
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -159,18 +162,21 @@ export function PayoutSummaryPage({
                           {p.member_name}
                         </div>
                         <div className="text-xs font-mono-num text-[#777777]">
-                          {p.accepted_pieces} accepted pieces × ₹{p.rate_per_piece}
+                          {formatMessage(ps.acceptedPiecesTimes, {
+                            count: p.accepted_pieces,
+                            rate: p.rate_per_piece,
+                          })}
                         </div>
                         <div className="text-[11px] mt-0.5">
                           {p.approval_status === 'approved_by_group' ? (
                             <span className="inline-flex items-center gap-1 font-semibold text-[#14532D]">
                               <CheckCircle2 className="w-3 h-3" />
-                              Approved by Group · Awaiting Payment Rail
+                              {ps.approvedByGroup}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 font-semibold text-[#B45309]">
                               <Clock className="w-3 h-3" />
-                              Pending Group Approval
+                              {ps.pendingGroupApproval}
                             </span>
                           )}
                         </div>
@@ -189,10 +195,10 @@ export function PayoutSummaryPage({
             {showReviewPanel && data.payouts.length > 0 && (
               <div className="p-4 rounded-2xl bg-[#E9E3F5]/55 border border-[#8274A8]/30 space-y-2 text-xs text-[#124D52]">
                 <div className="font-display text-sm font-bold">
-                  Deterministic Payout Verification
+                  {ps.verificationTitle}
                 </div>
                 <p>
-                  Formula: <strong>Member Earnings = Accepted Pieces × Rate Per Piece</strong>. Group Payout = Sum of All Member Earnings.
+                  {ps.formulaPrefix} <strong>{ps.formulaText}</strong>
                 </p>
                 <div className="space-y-1 font-mono-num pt-1">
                   {data.payouts.map((p) => (
@@ -204,7 +210,7 @@ export function PayoutSummaryPage({
                     </div>
                   ))}
                   <div className="border-t border-[#8274A8]/30 pt-1 flex justify-between font-bold text-sm">
-                    <span>Total Group Payout ({data.summary.totalAcceptedPieces} accepted)</span>
+                    <span>{formatMessage(ps.totalGroupPayoutCount, { count: data.summary.totalAcceptedPieces })}</span>
                     <span>₹{data.summary.totalGroupPayout.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
@@ -214,9 +220,9 @@ export function PayoutSummaryPage({
             {/* Total Group Payout Card */}
             <div className="p-5 rounded-2xl bg-[#075B62] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
               <div>
-                <div className="text-xs text-white/80">Total Group Payout</div>
+                <div className="text-xs text-white/80">{ps.totalGroupPayout}</div>
                 <div className="text-xs font-mono-num text-white/90 mt-0.5">
-                  Total accepted pieces: {data.summary.totalAcceptedPieces}
+                  {ps.totalAcceptedPieces}: {data.summary.totalAcceptedPieces}
                 </div>
               </div>
               <div className="font-mono-num text-2xl sm:text-3xl font-bold">
@@ -226,9 +232,7 @@ export function PayoutSummaryPage({
 
             <div className="p-3 rounded-xl bg-[#E9E3F5]/55 flex items-center gap-2 text-xs text-[#124D52]">
               <ShieldAlert className="w-4 h-4 text-[#8274A8] shrink-0" />
-              <span>
-                Explicit group approval is required before payout approval. Transfers are never marked paid without real payment integration.
-              </span>
+              <span>{ps.explicitApprovalNotice}</span>
             </div>
 
             {/* Action Buttons: Review Payout + Approve Group Payout */}
@@ -240,7 +244,7 @@ export function PayoutSummaryPage({
                   className="min-h-[50px] px-5 py-3 rounded-2xl border-2 border-[#075B62] text-[#075B62] text-sm font-bold hover:bg-[#E9E3F5]/45 inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <FileSearch className="w-4 h-4" />
-                  <span>{showReviewPanel ? 'Hide Payout Review' : 'Review Payout'}</span>
+                  <span>{showReviewPanel ? ps.hidePayoutReview : ps.reviewPayout}</span>
                 </button>
 
                 <button
@@ -251,7 +255,7 @@ export function PayoutSummaryPage({
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>
-                    {allApproved ? 'Group Payout Approved' : 'Approve Group Payout'}
+                    {allApproved ? ps.groupPayoutApproved : ps.approveGroupPayout}
                   </span>
                 </button>
               </div>
@@ -261,15 +265,18 @@ export function PayoutSummaryPage({
             {confirmOpen && !allApproved && (
               <div
                 role="dialog"
-                aria-label="Confirm Group Payout Approval"
+                aria-label={ps.confirmDialogTitle}
                 className="p-4 rounded-2xl bg-[#FFF8EF] border-2 border-[#075B62] space-y-3"
               >
                 <div className="font-display text-sm font-bold text-[#124D52]">
-                  Confirm Group Payout Approval
+                  {ps.confirmDialogTitle}
                 </div>
                 <p className="text-xs text-[#252525]/80">
-                  Approve ₹{data.summary.totalGroupPayout.toLocaleString('en-IN')} across{' '}
-                  {data.summary.totalAcceptedPieces} accepted pieces for Order {selectedOrderId}?
+                  {formatMessage(ps.confirmDialogBody, {
+                    amount: data.summary.totalGroupPayout.toLocaleString('en-IN'),
+                    pieces: data.summary.totalAcceptedPieces,
+                    orderId: selectedOrderId,
+                  })}
                 </p>
                 <div className="flex flex-wrap gap-2.5">
                   <button
@@ -278,14 +285,14 @@ export function PayoutSummaryPage({
                     disabled={approving}
                     className="min-h-[42px] px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs font-bold"
                   >
-                    {approving ? 'Approving...' : 'Confirm Approval'}
+                    {approving ? ps.approving : ps.confirmApproval}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmOpen(false)}
                     className="min-h-[42px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-white text-[#124D52] text-xs font-semibold"
                   >
-                    Cancel
+                    {copy.common.cancel}
                   </button>
                 </div>
               </div>
@@ -297,7 +304,7 @@ export function PayoutSummaryPage({
       {/* Payout History */}
       {data && data.history.length > 0 && (
         <section className="bg-[#FFF8EF]/65 rounded-2xl border border-[#075B62]/12 p-4 space-y-2.5">
-          <h2 className="font-display text-sm font-bold text-[#124D52]">Payout History</h2>
+          <h2 className="font-display text-sm font-bold text-[#124D52]">{ps.payoutHistoryTitle}</h2>
           <div className="divide-y divide-[#075B62]/10 text-sm">
             {data.history.map((h) => (
               <div key={h.order_id} className="py-2.5 flex items-center justify-between gap-2">
@@ -305,7 +312,7 @@ export function PayoutSummaryPage({
                   <span className="font-mono-num font-semibold text-[#124D52]">{h.order_id}</span>
                   <span className="text-[#777777]"> · {h.product_name}</span>
                   <div className="text-xs font-mono-num text-[#777777]">
-                    {h.total_accepted} accepted pieces
+                    {h.total_accepted} {ps.acceptedPiecesSuffix}
                   </div>
                 </div>
                 <div className="text-right">
@@ -314,8 +321,8 @@ export function PayoutSummaryPage({
                   </div>
                   <div className="text-xs text-[#777777]">
                     {h.approval_status === 'approved_by_group'
-                      ? 'Group Approved'
-                      : 'Pending Approval'}
+                      ? ps.groupApprovedShort
+                      : ps.pendingApprovalShort}
                   </div>
                 </div>
               </div>
@@ -335,19 +342,19 @@ export function PayoutSummaryPage({
   }
 
   return (
-    <AppShell title="Payout Summary">
+    <AppShell title={ps.pageTitle}>
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between pb-3 border-b border-[#075B62]/10">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Go back"
+            aria-label={copy.common.goBack}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="text-center">
-            <h2 className="font-display text-lg font-bold text-[#124D52]">Payout Summary</h2>
+            <h2 className="font-display text-lg font-bold text-[#124D52]">{ps.pageTitle}</h2>
             <p className="text-xs font-mono-num text-[#777777]">
               {selectedOrderId} · {currentOrder?.product_name || 'Cotton Bags'}
             </p>
@@ -355,7 +362,7 @@ export function PayoutSummaryPage({
           <button
             type="button"
             onClick={() => navigate('/leader/dashboard')}
-            aria-label="Close to dashboard"
+            aria-label={copy.common.closeToDashboard}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <X className="w-5 h-5" />

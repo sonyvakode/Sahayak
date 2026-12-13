@@ -13,11 +13,14 @@ import {
 import { WorkflowScreenLayout } from '../components/WorkflowScreenLayout';
 import { useAuth } from '../context/AuthContext';
 import { useCloudSync } from '../context/CloudSyncContext';
+import { formatMessage, getCopy } from '../i18n/translations';
 import { apiFetch } from '../lib/api';
 import type { OrderRecord, ShgDatasetRowRecord, ShgDatasetSummary } from '../types';
 
 export function DatasetsPage() {
-  const { user, group } = useAuth();
+  const { user, group, language } = useAuth();
+  const copy = getCopy(language);
+  const d = copy.datasets;
   const {
     cloudUser,
     cloudDatasets,
@@ -145,9 +148,10 @@ export function DatasetsPage() {
         setSelectedId(lastImportedId);
       }
       setNotice(
-        `Saved ${importedCount} dataset${importedCount > 1 ? 's' : ''} locally${
-          cloudUser ? ' and synced to cloud storage' : ''
-        }.`
+        formatMessage(d.savedLocallyNotice, {
+          count: importedCount,
+          cloudSuffix: cloudUser ? d.andSyncedCloud : '',
+        })
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to import selected file(s).');
@@ -179,9 +183,11 @@ export function DatasetsPage() {
       await loadDatasets();
       setSelectedId(created.id);
       setNotice(
-        `Imported "${created.name}" (${created.rowCount} rows)${
-          cloudUser ? ' and synced to cloud storage' : ''
-        }.`
+        formatMessage(d.importedNotice, {
+          name: created.name,
+          rows: created.rowCount,
+          cloudSuffix: cloudUser ? d.andSyncedCloud : '',
+        })
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid CSV or JSON content.');
@@ -215,9 +221,10 @@ export function DatasetsPage() {
       }
 
       setNotice(
-        `Synced ${datasets.length} dataset${datasets.length !== 1 ? 's' : ''} and ${
-          ordersRes.orders.length
-        } orders to your cloud workspace.`
+        formatMessage(d.syncedAllNotice, {
+          datasets: datasets.length,
+          orders: ordersRes.orders.length,
+        })
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Cloud sync failed.');
@@ -234,7 +241,7 @@ export function DatasetsPage() {
         setSelectedId(next[0]?.id ?? null);
       }
       await loadDatasets();
-      setNotice('Dataset removed from local storage.');
+      setNotice(d.deletedNotice);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete dataset.');
     }
@@ -242,8 +249,8 @@ export function DatasetsPage() {
 
   return (
     <WorkflowScreenLayout
-      pageTitle="SHG Datasets & Cloud Sync"
-      pageSubtitle="Import village & state SHG CSV datasets locally and keep records synced across devices"
+      pageTitle={d.pageTitle}
+      pageSubtitle={d.pageSubtitle}
     >
       <div className="space-y-6">
         {/* Cloud Sync & CSV Upload Card */}
@@ -254,20 +261,15 @@ export function DatasetsPage() {
                 <Cloud className="w-4 h-4" />
                 <span>
                   {cloudUser
-                    ? `Cloud Connected (${cloudUser.email})`
-                    : 'Connect Cloud Storage to Sync Across Devices'}
+                    ? formatMessage(d.cloudConnected, { email: cloudUser.email || '' })
+                    : d.connectCloudPrompt}
                 </span>
               </div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-[#124D52]">
-                Upload CSV / JSON Datasets
+                {d.uploadTitle}
               </h2>
               <p className="text-xs sm:text-sm text-[#777777]">
-                Select one or more files (such as{' '}
-                <span className="font-semibold text-[#124D52]">RS_Session_253_A_71.csv</span> and{' '}
-                <span className="font-semibold text-[#124D52]">
-                  Village-wise Self Help Group (SHG) and Members Count.csv
-                </span>
-                ) to load them into your database.
+                {d.uploadDesc}
               </p>
             </div>
 
@@ -275,7 +277,7 @@ export function DatasetsPage() {
               {user?.role === 'leader' && (
                 <label className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] transition-colors inline-flex items-center gap-2 cursor-pointer">
                   <Upload className="w-4 h-4" />
-                  <span>{importing ? 'Importing...' : 'Upload CSV / JSON'}</span>
+                  <span>{importing ? d.importing : d.uploadBtn}</span>
                   <input
                     type="file"
                     accept=".csv,.json,text/csv,application/json"
@@ -293,7 +295,7 @@ export function DatasetsPage() {
                   onClick={() => setShowPaste(!showPaste)}
                   className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#075B62]/25 bg-white text-[#124D52] text-xs sm:text-sm font-semibold hover:bg-[#E9E3F5]/45 transition-colors"
                 >
-                  {showPaste ? 'Close Paste Box' : 'Paste CSV / JSON'}
+                  {showPaste ? d.closePaste : d.pasteBtn}
                 </button>
               )}
 
@@ -306,16 +308,16 @@ export function DatasetsPage() {
                     className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#E9E3F5] text-[#124D52] text-xs sm:text-sm font-semibold hover:bg-[#E9E3F5]/80 inline-flex items-center gap-1.5"
                   >
                     <RefreshCw className={`w-4 h-4 ${syncBusy ? 'animate-spin' : ''}`} />
-                    <span>{syncBusy ? 'Syncing...' : 'Sync Now'}</span>
+                    <span>{syncBusy ? d.syncing : d.syncNow}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => signOutCloud()}
-                    aria-label="Disconnect cloud account"
+                    aria-label={d.signOutCloud}
                     className="min-h-[44px] px-3 py-2.5 rounded-xl border border-[#075B62]/20 bg-white text-[#777777] hover:text-[#124D52] inline-flex items-center gap-1 text-xs font-semibold"
                   >
                     <LogOut className="w-4 h-4" />
-                    <span className="hidden sm:inline">Sign Out Cloud</span>
+                    <span className="hidden sm:inline">{d.signOutCloud}</span>
                   </button>
                 </>
               ) : (
@@ -326,7 +328,7 @@ export function DatasetsPage() {
                   className="min-h-[44px] px-4 py-2.5 rounded-xl border-2 border-[#075B62] bg-white text-[#075B62] text-xs sm:text-sm font-bold hover:bg-[#E9E3F5]/40 inline-flex items-center gap-2 transition-colors"
                 >
                   <Cloud className="w-4 h-4" />
-                  <span>{syncBusy ? 'Connecting...' : 'Connect Cloud & Sync'}</span>
+                  <span>{syncBusy ? d.connecting : d.connectCloudSync}</span>
                 </button>
               )}
             </div>
@@ -339,7 +341,7 @@ export function DatasetsPage() {
                   type="text"
                   value={pasteName}
                   onChange={(e) => setPasteName(e.target.value)}
-                  placeholder="Dataset name (e.g. Village SHG Count)"
+                  placeholder={d.pasteNamePlaceholder}
                   className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-white text-sm"
                 />
               </div>
@@ -347,7 +349,7 @@ export function DatasetsPage() {
                 rows={5}
                 value={pasteContent}
                 onChange={(e) => setPasteContent(e.target.value)}
-                placeholder="Paste CSV header + rows or JSON array here..."
+                placeholder={d.pasteContentPlaceholder}
                 className="w-full p-3.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-mono"
               />
               <button
@@ -355,7 +357,7 @@ export function DatasetsPage() {
                 disabled={importing || !pasteContent.trim()}
                 className="min-h-[44px] px-5 py-2 rounded-xl bg-[#075B62] text-white text-sm font-semibold disabled:opacity-50"
               >
-                Import Pasted Data
+                {d.importPasted}
               </button>
             </form>
           )}
@@ -377,25 +379,25 @@ export function DatasetsPage() {
         {/* Summary KPI Row */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#777777] font-medium">Datasets Stored</div>
+            <div className="text-xs text-[#777777] font-medium">{d.kpiDatasets}</div>
             <div className="font-display text-2xl font-bold text-[#124D52] font-mono-num mt-1">
               {totals.datasetCount}
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#777777] font-medium">Records Loaded</div>
+            <div className="text-xs text-[#777777] font-medium">{d.kpiRecords}</div>
             <div className="font-display text-2xl font-bold text-[#124D52] font-mono-num mt-1">
               {totals.totalRows.toLocaleString('en-IN')}
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#777777] font-medium">Total SHGs Covered</div>
+            <div className="text-xs text-[#777777] font-medium">{d.kpiShgs}</div>
             <div className="font-display text-2xl font-bold text-[#075B62] font-mono-num mt-1">
               {totals.totalShgs.toLocaleString('en-IN')}
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-4">
-            <div className="text-xs text-[#777777] font-medium">Total Members Covered</div>
+            <div className="text-xs text-[#777777] font-medium">{d.kpiMembers}</div>
             <div className="font-display text-2xl font-bold text-[#8274A8] font-mono-num mt-1">
               {totals.totalMembers.toLocaleString('en-IN')}
             </div>
@@ -408,16 +410,16 @@ export function DatasetsPage() {
           <div className="lg:col-span-4 space-y-3">
             <h3 className="font-display text-base font-bold text-[#124D52] flex items-center gap-2">
               <Database className="w-4 h-4 text-[#075B62]" />
-              <span>Loaded Datasets</span>
+              <span>{d.loadedDatasets}</span>
             </h3>
 
             {loading ? (
               <div className="p-6 bg-white rounded-2xl border border-[#075B62]/12 text-xs text-[#777777]">
-                Loading datasets...
+                {d.loadingDatasets}
               </div>
             ) : datasets.length === 0 ? (
               <div className="p-6 bg-white rounded-2xl border border-[#075B62]/12 text-xs text-[#777777]">
-                No datasets loaded yet. Upload your CSV files above to get started.
+                {d.noDatasets}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -450,7 +452,7 @@ export function DatasetsPage() {
                               active ? 'text-white/80' : 'text-[#777777]'
                             }`}
                           >
-                            {ds.sourceFileName} · {ds.rowCount.toLocaleString('en-IN')} rows
+                            {ds.sourceFileName} · {ds.rowCount.toLocaleString('en-IN')} {d.rows}
                           </div>
                           {(ds.totalShgs > 0 || ds.totalMembers > 0) && (
                             <div
@@ -458,8 +460,8 @@ export function DatasetsPage() {
                                 active ? 'text-white/90' : 'text-[#8274A8]'
                               }`}
                             >
-                              {ds.totalShgs.toLocaleString('en-IN')} SHGs ·{' '}
-                              {ds.totalMembers.toLocaleString('en-IN')} Members
+                              {ds.totalShgs.toLocaleString('en-IN')} {d.shgs} ·{' '}
+                              {ds.totalMembers.toLocaleString('en-IN')} {d.members}
                             </div>
                           )}
                           {synced && (
@@ -469,7 +471,7 @@ export function DatasetsPage() {
                               }`}
                             >
                               <Cloud className="w-3 h-3" />
-                              <span>Synced to Cloud</span>
+                              <span>{d.syncedToCloud}</span>
                             </div>
                           )}
                         </button>
@@ -500,7 +502,7 @@ export function DatasetsPage() {
               <div className="bg-white rounded-2xl border border-[#075B62]/15 p-4 space-y-2">
                 <div className="text-xs font-bold text-[#124D52] flex items-center gap-1.5">
                   <Cloud className="w-4 h-4 text-[#075B62]" />
-                  <span>Cloud Synced Orders ({cloudOrders.length})</span>
+                  <span>{formatMessage(d.cloudSyncedOrders, { count: cloudOrders.length })}</span>
                 </div>
                 <div className="divide-y divide-[#075B62]/10 text-xs">
                   {cloudOrders.slice(0, 5).map((o) => (
@@ -508,7 +510,7 @@ export function DatasetsPage() {
                       <div className="min-w-0">
                         <div className="font-semibold text-[#124D52] truncate">{o.productName}</div>
                         <div className="text-[11px] text-[#777777] font-mono-num">
-                          {o.orderId} · {o.completionPct}% done
+                          {o.orderId} · {formatMessage(d.donePct, { pct: o.completionPct })}
                         </div>
                       </div>
                       <span className="font-mono-num font-bold text-[#075B62] shrink-0">
@@ -526,12 +528,14 @@ export function DatasetsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-display text-base font-bold text-[#124D52] truncate">
-                  {selectedDataset ? selectedDataset.name : 'Select a Dataset'}
+                  {selectedDataset ? selectedDataset.name : d.selectDataset}
                 </h3>
                 {selectedDataset && (
                   <p className="text-xs text-[#777777]">
-                    Showing up to {rows.length} of {selectedDataset.rowCount.toLocaleString('en-IN')}{' '}
-                    records
+                    {formatMessage(d.showingRecords, {
+                      shown: rows.length,
+                      total: selectedDataset.rowCount.toLocaleString('en-IN'),
+                    })}
                   </p>
                 )}
               </div>
@@ -542,8 +546,8 @@ export function DatasetsPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter state, district, village..."
-                  aria-label="Filter dataset rows"
+                  placeholder={d.filterPlaceholder}
+                  aria-label={d.filterPlaceholder}
                   className="w-full min-h-[42px] pl-9 pr-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/60 text-xs"
                 />
               </div>
@@ -576,9 +580,7 @@ export function DatasetsPage() {
               </div>
             ) : (
               <div className="py-10 text-center text-xs text-[#777777]">
-                {selectedDataset
-                  ? 'No matching records found for this filter.'
-                  : 'Upload or select a dataset to inspect its rows.'}
+                {selectedDataset ? d.noMatchingRows : d.uploadOrSelect}
               </div>
             )}
           </div>

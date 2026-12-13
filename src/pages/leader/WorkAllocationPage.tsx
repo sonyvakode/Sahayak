@@ -12,6 +12,8 @@ import {
 import { AppShell } from '../../components/AppShell';
 import { WorkflowScreenLayout } from '../../components/WorkflowScreenLayout';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import { getMemberAvatar } from '../../lib/memberAvatars';
 import type { OrderRecord } from '../../types';
@@ -33,6 +35,9 @@ export function WorkAllocationPage({
 }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const wa = copy.workAllocation;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState(
     searchParams.get('orderId') || 'ORD-2026-0012'
@@ -171,7 +176,7 @@ export function WorkAllocationPage({
 
   const handleApprove = async () => {
     if (difference !== 0) {
-      setError(`Total assigned (${currentTotal}) must equal order quantity (${targetQty}).`);
+      setError(formatMessage(wa.balanceError, { current: currentTotal, target: targetQty }));
       return;
     }
     setSaving(true);
@@ -185,7 +190,7 @@ export function WorkAllocationPage({
         }),
       });
       setEditMode(false);
-      setSavedMsg(`Allocation approved for ${selectedOrderId}. Moving to Order Progress...`);
+      setSavedMsg(formatMessage(wa.approvedMsg, { orderId: selectedOrderId }));
       navigate(progressRoute);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to approve allocation');
@@ -205,15 +210,15 @@ export function WorkAllocationPage({
             </div>
             <div>
               <div className="font-mono-num text-xs font-semibold text-[#8274A8]">
-                Order #{selectedOrderId}
+                {wa.orderPrefix}{selectedOrderId}
               </div>
               <div className="font-display text-base font-bold text-[#124D52]">
                 {currentOrder?.product_name || 'Cotton Bags'}
               </div>
               <div className="text-xs text-[#777777] font-mono-num">
-                Total quantity: <strong className="text-[#124D52]">{targetQty} pieces</strong> · Deadline:{' '}
+                {wa.totalQuantity}: <strong className="text-[#124D52]">{targetQty} {copy.common.pieces}</strong> · {wa.deadline}:{' '}
                 <strong className="text-[#124D52]">
-                  {currentOrder?.deadline_days ?? 20} days
+                  {currentOrder?.deadline_days ?? 20} {copy.common.days}
                 </strong>
               </div>
             </div>
@@ -222,7 +227,7 @@ export function WorkAllocationPage({
           <select
             value={selectedOrderId}
             onChange={(e) => setSelectedOrderId(e.target.value)}
-            aria-label="Select order"
+            aria-label={wa.selectOrderAria}
             className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[#075B62]/20 bg-white text-xs font-semibold text-[#124D52]"
           >
             {orders.map((o) => (
@@ -236,7 +241,7 @@ export function WorkAllocationPage({
         {/* Allocation Assistance Explanation */}
         <div className="p-3.5 rounded-2xl bg-[#E9E3F5]/45 border border-[#8274A8]/20 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[#124D52] leading-relaxed flex-1 min-w-[220px]">
-            Work is distributed equally across four available members. The leader can adjust the allocation based on skills, capacity, and availability.
+            {wa.explanation}
           </p>
           <button
             type="button"
@@ -245,7 +250,7 @@ export function WorkAllocationPage({
             className="px-3.5 py-2 rounded-xl bg-white border border-[#8274A8]/30 text-[#124D52] text-xs font-semibold hover:bg-[#8274A8] hover:text-white inline-flex items-center gap-1.5 transition-colors shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>AI Suggest</span>
+            <span>{wa.aiSuggest}</span>
           </button>
         </div>
 
@@ -291,8 +296,8 @@ export function WorkAllocationPage({
                           {row.memberName}
                         </div>
                         <div className="text-xs text-[#777777]">
-                          <span className="text-[#14532D] font-semibold">Available</span> ·{' '}
-                          {row.capacityNote || 'On Track'}
+                          <span className="text-[#14532D] font-semibold">{wa.available}</span> ·{' '}
+                          {row.capacityNote || wa.onTrack}
                         </div>
                       </div>
                     </div>
@@ -327,7 +332,7 @@ export function WorkAllocationPage({
                     ) : (
                       <div className="text-right shrink-0">
                         <div className="font-mono-num text-lg font-bold text-[#075B62]">
-                          {row.allocatedQty} pcs
+                          {row.allocatedQty} {copy.common.pcs}
                         </div>
                       </div>
                     )}
@@ -335,7 +340,7 @@ export function WorkAllocationPage({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-mono-num text-[#777777]">
-                      <span>Progress: {row.completedQty} / {row.allocatedQty}</span>
+                      <span>{wa.progressLabel}: {row.completedQty} / {row.allocatedQty}</span>
                       <span>{pct}%</span>
                     </div>
                     <div className="h-2 w-full bg-[#E9E3F5] rounded-full overflow-hidden">
@@ -356,7 +361,7 @@ export function WorkAllocationPage({
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between text-xs px-1">
           <span className="font-semibold text-[#124D52]">
-            Total Assigned: <span className="font-mono-num text-sm">{currentTotal}</span> /{' '}
+            {wa.totalAssigned}: <span className="font-mono-num text-sm">{currentTotal}</span> /{' '}
             <span className="font-mono-num">{targetQty}</span>
           </span>
           <span
@@ -365,8 +370,10 @@ export function WorkAllocationPage({
             }`}
           >
             {difference === 0
-              ? 'Balanced with order total'
-              : `${Math.abs(difference)} ${difference > 0 ? 'remaining to assign' : 'over limit'}`}
+              ? wa.balanced
+              : formatMessage(difference > 0 ? wa.remainingToAssign : wa.overLimit, {
+                  diff: Math.abs(difference),
+                })}
           </span>
         </div>
 
@@ -377,7 +384,7 @@ export function WorkAllocationPage({
             className="min-h-[48px] px-4 py-2.5 rounded-2xl border-2 border-[#075B62] text-[#075B62] text-sm font-bold hover:bg-[#E9E3F5]/40 inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Edit3 className="w-4 h-4" />
-            <span>{editMode ? 'Done Editing' : 'Edit Allocation'}</span>
+            <span>{editMode ? wa.doneEditing : wa.editAllocation}</span>
           </button>
 
           <button
@@ -386,7 +393,7 @@ export function WorkAllocationPage({
             className="min-h-[48px] px-4 py-2.5 rounded-2xl border border-[#075B62]/25 bg-[#FFF8EF] text-[#124D52] text-sm font-bold hover:bg-[#E9E3F5]/50 inline-flex items-center justify-center gap-2 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Reset Allocation</span>
+            <span>{wa.resetAllocation}</span>
           </button>
 
           <button
@@ -396,7 +403,7 @@ export function WorkAllocationPage({
             className="min-h-[48px] px-4 py-2.5 rounded-2xl bg-[#075B62] text-white text-sm font-bold hover:bg-[#124D52] disabled:opacity-50 inline-flex items-center justify-center gap-2 transition-colors"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{saving ? 'Approving...' : 'Approve Allocation'}</span>
+            <span>{saving ? wa.approving : wa.approveAllocation}</span>
           </button>
         </div>
       </div>
@@ -412,27 +419,27 @@ export function WorkAllocationPage({
   }
 
   return (
-    <AppShell title="Work Allocation">
+    <AppShell title={wa.pageTitle}>
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#075B62]/10">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Go back"
+            aria-label={copy.common.goBack}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="text-center">
-            <h2 className="font-display text-lg font-bold text-[#124D52]">Work Allocation</h2>
+            <h2 className="font-display text-lg font-bold text-[#124D52]">{wa.pageTitle}</h2>
             <p className="text-xs font-mono-num text-[#777777]">
-              {selectedOrderId} · Due {currentOrder?.deadline_days ?? 20} days
+              {selectedOrderId} · {copy.common.due} {currentOrder?.deadline_days ?? 20} {copy.common.days}
             </p>
           </div>
           <button
             type="button"
             onClick={() => navigate('/leader/dashboard')}
-            aria-label="Close to dashboard"
+            aria-label={copy.common.closeToDashboard}
             className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
           >
             <X className="w-5 h-5" />

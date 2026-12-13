@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCloudSync } from '../context/CloudSyncContext';
-import { LANGUAGE_OPTIONS } from '../i18n/translations';
+import { LANGUAGE_OPTIONS, formatMessage, getCopy } from '../i18n/translations';
 import type { SupportedLanguage } from '../types';
 
 export interface WorkflowStepDef {
@@ -93,39 +93,48 @@ export function WorkflowScreenLayout({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
+  const copy = getCopy(language);
 
-  const activeDef = currentStep ? WORKFLOW_STEPS[currentStep - 1] : null;
-  const prevDef = currentStep && currentStep > 1 ? WORKFLOW_STEPS[currentStep - 2] : null;
-  const nextDef = currentStep && currentStep < 5 ? WORKFLOW_STEPS[currentStep] : null;
+  const localizedSteps: WorkflowStepDef[] = [
+    { step: 1, path: '/voice-intake', ...copy.workflow.steps.s1, icon: Mic },
+    { step: 2, path: '/work-allocation', ...copy.workflow.steps.s2, icon: Users },
+    { step: 3, path: '/order-progress', ...copy.workflow.steps.s3, icon: Activity },
+    { step: 4, path: '/payout-summary', ...copy.workflow.steps.s4, icon: Wallet },
+    { step: 5, path: '/member-audio', ...copy.workflow.steps.s5, icon: Volume2 },
+  ];
+
+  const activeDef = currentStep ? localizedSteps[currentStep - 1] : null;
+  const prevDef = currentStep && currentStep > 1 ? localizedSteps[currentStep - 2] : null;
+  const nextDef = currentStep && currentStep < 5 ? localizedSteps[currentStep] : null;
 
   const orderIdParam = searchParams.get('orderId');
   const buildPath = (basePath: string) =>
     orderIdParam && basePath !== '/voice-intake' ? `${basePath}?orderId=${orderIdParam}` : basePath;
 
   const sidebarNavItems = [
-    { to: '/', label: 'Home', icon: Home },
-    { to: buildPath('/voice-intake'), matchPath: '/voice-intake', label: 'Voice Order Intake', icon: Mic },
-    { to: buildPath('/work-allocation'), matchPath: '/work-allocation', label: 'Work Allocation', icon: Users },
-    { to: buildPath('/order-progress'), matchPath: '/order-progress', label: 'Order Progress & Quality', icon: Activity },
-    { to: buildPath('/payout-summary'), matchPath: '/payout-summary', label: 'Payout Summary', icon: Wallet },
-    { to: buildPath('/member-audio'), matchPath: '/member-audio', label: 'Member Audio Playback', icon: Volume2 },
-    { to: '/datasets', matchPath: '/datasets', label: 'SHG Datasets & Sync', icon: Database },
-    { to: '/help', matchPath: '/help', label: 'Help and Support', icon: HelpCircle },
-    { to: '/settings', matchPath: '/settings', label: 'Profile and Settings', icon: Settings },
+    { to: '/', label: copy.workflow.sidebar.home, icon: Home },
+    { to: buildPath('/voice-intake'), matchPath: '/voice-intake', label: copy.workflow.sidebar.voiceIntake, icon: Mic },
+    { to: buildPath('/work-allocation'), matchPath: '/work-allocation', label: copy.workflow.sidebar.workAllocation, icon: Users },
+    { to: buildPath('/order-progress'), matchPath: '/order-progress', label: copy.workflow.sidebar.orderProgress, icon: Activity },
+    { to: buildPath('/payout-summary'), matchPath: '/payout-summary', label: copy.workflow.sidebar.payoutSummary, icon: Wallet },
+    { to: buildPath('/member-audio'), matchPath: '/member-audio', label: copy.workflow.sidebar.memberAudio, icon: Volume2 },
+    { to: '/datasets', matchPath: '/datasets', label: copy.workflow.sidebar.datasets, icon: Database },
+    { to: '/help', matchPath: '/help', label: copy.workflow.sidebar.help, icon: HelpCircle },
+    { to: '/settings', matchPath: '/settings', label: copy.workflow.sidebar.settings, icon: Settings },
   ];
 
   const mobileBottomTabs = [
-    { to: '/', matchPath: '/', label: 'Home', icon: Home },
-    { to: buildPath('/voice-intake'), matchPath: '/voice-intake', label: 'Intake', icon: Mic },
-    { to: buildPath('/work-allocation'), matchPath: '/work-allocation', label: 'Allocate', icon: Users },
-    { to: buildPath('/order-progress'), matchPath: '/order-progress', label: 'Progress', icon: Activity },
-    { to: buildPath('/payout-summary'), matchPath: '/payout-summary', label: 'Payout', icon: Wallet },
-    { to: buildPath('/member-audio'), matchPath: '/member-audio', label: 'Audio', icon: Volume2 },
+    { to: '/', matchPath: '/', label: copy.workflow.mobileTabs.home, icon: Home },
+    { to: buildPath('/voice-intake'), matchPath: '/voice-intake', label: copy.workflow.mobileTabs.intake, icon: Mic },
+    { to: buildPath('/work-allocation'), matchPath: '/work-allocation', label: copy.workflow.mobileTabs.allocate, icon: Users },
+    { to: buildPath('/order-progress'), matchPath: '/order-progress', label: copy.workflow.mobileTabs.progress, icon: Activity },
+    { to: buildPath('/payout-summary'), matchPath: '/payout-summary', label: copy.workflow.mobileTabs.payout, icon: Wallet },
+    { to: buildPath('/member-audio'), matchPath: '/member-audio', label: copy.workflow.mobileTabs.audio, icon: Volume2 },
   ];
 
   const resolvedTitle = pageTitle || activeDef?.title || 'SahayakSHG';
   const resolvedSubtitle =
-    pageSubtitle || activeDef?.subtitle || "Voice-First AI Assistant for Indian Women's Self-Help Groups";
+    pageSubtitle || activeDef?.subtitle || copy.workflow.fallbackSubtitle;
 
   return (
     <div className="min-h-screen w-full bg-[#FFF8EF] text-[#252525] flex">
@@ -142,7 +151,7 @@ export function WorkflowScreenLayout({
                 SahayakSHG
               </div>
               <div className="text-[11px] text-[#777777] truncate">
-                {group?.name || 'Saraswati Mahila SHG'}
+                {group?.name || copy.common.shgName}
               </div>
             </div>
           </Link>
@@ -179,7 +188,7 @@ export function WorkflowScreenLayout({
               className="flex items-center gap-1.5 text-[11px] font-semibold text-[#777777]"
             >
               <Globe className="w-3.5 h-3.5 text-[#075B62]" />
-              <span>Language Selection</span>
+              <span>{copy.common.languageSelection}</span>
             </label>
             <select
               id="sidebar-lang-select"
@@ -199,17 +208,17 @@ export function WorkflowScreenLayout({
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-bold text-[#124D52] truncate">
-                  {user?.name || 'Demo Mode'}
+                  {user?.name || copy.common.demoMode}
                 </div>
                 <div className="text-[11px] text-[#8274A8] font-medium">
-                  {user?.role === 'member' ? 'SHG Member View' : 'SHG Leader View'}
+                  {user?.role === 'member' ? copy.common.memberView : copy.common.leaderView}
                 </div>
               </div>
               <Link
                 to="/login"
                 className="text-[11px] font-bold text-[#075B62] hover:underline shrink-0"
               >
-                Switch
+                {copy.common.switchLabel}
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -222,7 +231,7 @@ export function WorkflowScreenLayout({
                     : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
                 }`}
               >
-                Leader
+                {copy.common.leaderShort}
               </button>
               <button
                 type="button"
@@ -233,7 +242,7 @@ export function WorkflowScreenLayout({
                     : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
                 }`}
               >
-                Member
+                {copy.common.memberShort}
               </button>
             </div>
           </div>
@@ -248,7 +257,7 @@ export function WorkflowScreenLayout({
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label={copy.common.openMenu}
               className="lg:hidden w-11 h-11 rounded-xl bg-[#FFF8EF] text-[#075B62] flex items-center justify-center hover:bg-[#E9E3F5]/60 transition-colors shrink-0"
             >
               <Menu className="w-5 h-5" />
@@ -264,7 +273,7 @@ export function WorkflowScreenLayout({
           <div className="flex items-center gap-2.5 shrink-0">
             {headerActions}
             <label htmlFor="header-lang-select" className="sr-only">
-              Language
+              {copy.common.language}
             </label>
             <select
               id="header-lang-select"
@@ -288,7 +297,7 @@ export function WorkflowScreenLayout({
                   ? cloudUser.displayName || cloudUser.email
                   : user
                     ? `${user.name}`
-                    : 'Sign In / Register'}
+                    : copy.common.signInRegister}
               </span>
             </Link>
           </div>
@@ -310,8 +319,10 @@ export function WorkflowScreenLayout({
                   className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFFCF7] text-[#124D52] text-xs sm:text-sm font-semibold hover:bg-[#E9E3F5]/50 inline-flex items-center gap-1 sm:gap-1.5 transition-colors min-w-0"
                 >
                   <ChevronLeft className="w-4 h-4 shrink-0" />
-                  <span className="sm:hidden">Prev</span>
-                  <span className="hidden sm:inline truncate">Previous: {prevDef.shortLabel}</span>
+                  <span className="sm:hidden">{copy.workflow.prev}</span>
+                  <span className="hidden sm:inline truncate">
+                    {copy.workflow.previousPrefix}: {prevDef.shortLabel}
+                  </span>
                 </Link>
               ) : (
                 <Link
@@ -319,12 +330,12 @@ export function WorkflowScreenLayout({
                   className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFFCF7] text-[#124D52] text-xs sm:text-sm font-semibold hover:bg-[#E9E3F5]/50 inline-flex items-center gap-1 sm:gap-1.5 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4 shrink-0" />
-                  <span>Home</span>
+                  <span>{copy.common.home}</span>
                 </Link>
               )}
 
               <span className="text-[11px] sm:text-xs font-mono-num font-semibold text-[#777777] whitespace-nowrap shrink-0">
-                Step {currentStep} / 5
+                {formatMessage(copy.workflow.stepLabel, { step: currentStep })}
               </span>
 
               {nextDef ? (
@@ -332,8 +343,10 @@ export function WorkflowScreenLayout({
                   to={buildPath(nextDef.path)}
                   className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] inline-flex items-center gap-1 sm:gap-1.5 transition-colors min-w-0"
                 >
-                  <span className="sm:hidden">Next</span>
-                  <span className="hidden sm:inline truncate">Next: {nextDef.shortLabel}</span>
+                  <span className="sm:hidden">{copy.workflow.next}</span>
+                  <span className="hidden sm:inline truncate">
+                    {copy.workflow.nextPrefix}: {nextDef.shortLabel}
+                  </span>
                   <ChevronRight className="w-4 h-4 shrink-0" />
                 </Link>
               ) : (
@@ -341,7 +354,7 @@ export function WorkflowScreenLayout({
                   to="/"
                   className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFFCF7] text-[#075B62] text-xs sm:text-sm font-semibold hover:bg-[#E9E3F5]/50 inline-flex items-center gap-1 sm:gap-1.5 transition-colors"
                 >
-                  <span>Home</span>
+                  <span>{copy.common.home}</span>
                   <ChevronRight className="w-4 h-4 shrink-0" />
                 </Link>
               )}
@@ -381,12 +394,12 @@ export function WorkflowScreenLayout({
             <div className="px-5 py-4 border-b border-[#075B62]/10 flex items-center justify-between">
               <div>
                 <div className="font-display text-lg font-bold text-[#075B62]">SahayakSHG</div>
-                <div className="text-xs text-[#777777]">Saraswati Mahila SHG</div>
+                <div className="text-xs text-[#777777]">{group?.name || copy.common.shgName}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                aria-label="Close navigation menu"
+                aria-label={copy.common.closeMenu}
                 className="w-11 h-11 rounded-xl flex items-center justify-center text-[#124D52] hover:bg-[#FFF8EF]"
               >
                 <X className="w-5 h-5" />
@@ -421,7 +434,7 @@ export function WorkflowScreenLayout({
                 className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#075B62]/25 bg-[#FFF8EF] text-[#124D52] text-xs font-semibold flex items-center justify-center gap-2 hover:bg-[#E9E3F5]/50"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{cloudUser ? 'Cloud Account' : 'Sign In / Register'}</span>
+                <span>{cloudUser ? copy.common.cloudAccount : copy.common.signInRegister}</span>
               </Link>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -432,7 +445,7 @@ export function WorkflowScreenLayout({
                   }}
                   className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#075B62] text-white text-xs font-semibold"
                 >
-                  Leader Demo
+                  {copy.common.leaderDemo}
                 </button>
                 <button
                   type="button"
@@ -442,7 +455,7 @@ export function WorkflowScreenLayout({
                   }}
                   className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#E9E3F5] text-[#124D52] text-xs font-semibold"
                 >
-                  Member Demo
+                  {copy.common.memberDemo}
                 </button>
               </div>
             </div>

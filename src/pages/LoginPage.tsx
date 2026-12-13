@@ -6,7 +6,7 @@ import { useCloudSync } from '../context/CloudSyncContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { apiFetch } from '../lib/api';
 import { getMemberAvatar } from '../lib/memberAvatars';
-import { LANGUAGE_OPTIONS, UI_COPY } from '../i18n/translations';
+import { LANGUAGE_OPTIONS, getCopy } from '../i18n/translations';
 import type { DemoAccount, SupportedLanguage } from '../types';
 
 export function LoginPage() {
@@ -77,7 +77,7 @@ export function LoginPage() {
     setError(null);
     const match = accounts.find((a) => a.phone === phone.trim());
     if (!match) {
-      setError('Phone number not found in demo directory.');
+      setError(copy.login.phoneNotFound);
       return;
     }
     setSigningInId(match.id);
@@ -93,7 +93,8 @@ export function LoginPage() {
 
   const leaderAccount = accounts.find((a) => a.role === 'leader');
   const memberAccounts = accounts.filter((a) => a.role === 'member');
-  const copy = UI_COPY[language];
+  const copy = getCopy(language);
+  const l = copy.login;
 
   return (
     <div className="min-h-screen bg-[#FFF8EF] text-[#252525] flex flex-col">
@@ -111,10 +112,10 @@ export function LoginPage() {
             to="/"
             className="text-xs sm:text-sm font-semibold text-[#075B62] hover:underline whitespace-nowrap"
           >
-            Home
+            {copy.common.home}
           </Link>
           <label htmlFor="login-lang" className="sr-only">
-            Select language
+            {copy.common.languageSelection}
           </label>
           <select
             id="login-lang"
@@ -136,10 +137,10 @@ export function LoginPage() {
         <section className="lg:col-span-5 space-y-6">
           <div className="space-y-3">
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#124D52] leading-tight text-balance">
-              Voice-First Operations &amp; Fair Payouts for Self-Help Groups
+              {l.heroTitle}
             </h1>
             <p className="text-base text-[#252525]/80 leading-relaxed">
-              {copy.appTagline}. Record regional-language orders, review transparent pricing, allocate work fairly, inspect quality, and let every member hear her own earnings.
+              {copy.appTagline}. {l.heroLeadSuffix}
             </p>
           </div>
 
@@ -150,10 +151,10 @@ export function LoginPage() {
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-[#124D52]">
-                  Voice-First &amp; Multilingual
+                  {l.voiceFirstTitle}
                 </h2>
                 <p className="text-sm text-[#252525]/75 mt-0.5">
-                  Supports Telugu, Hindi, Kannada, and English with large touch targets and offline queuing.
+                  {l.voiceFirstDesc}
                 </p>
               </div>
             </div>
@@ -164,10 +165,10 @@ export function LoginPage() {
               </div>
               <div>
                 <h2 className="font-display text-sm font-bold text-[#124D52]">
-                  Human Approval &amp; Privacy First
+                  {l.humanApprovalTitle}
                 </h2>
                 <p className="text-sm text-[#252525]/75 mt-0.5">
-                  Every price, work split, quality inspection, and payout requires group approval. Members see and hear only their own earnings.
+                  {l.humanApprovalDesc}
                 </p>
               </div>
             </div>
@@ -175,23 +176,23 @@ export function LoginPage() {
 
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-5">
             <h2 className="font-display text-sm font-bold text-[#124D52] mb-3">
-              Prototype Phone + PIN Sign-In (Demo PIN: 1234)
+              {l.phoneLoginTitle}
             </h2>
             <form onSubmit={handlePhoneLogin} className="grid sm:grid-cols-3 gap-3">
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="Phone (e.g. 9876500001)"
-                aria-label="Phone number"
+                placeholder={l.phonePlaceholder}
+                aria-label={l.phonePlaceholder}
                 className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/50 text-sm font-mono-num"
               />
               <input
                 type="password"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="PIN (1234)"
-                aria-label="Demo PIN"
+                placeholder={l.pinPlaceholder}
+                aria-label={l.pinPlaceholder}
                 className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/50 text-sm font-mono-num"
               />
               <button
@@ -199,7 +200,7 @@ export function LoginPage() {
                 disabled={signingInId !== null}
                 className="min-h-[44px] px-4 py-2 rounded-xl bg-[#124D52] text-white text-sm font-semibold hover:bg-[#075B62] transition-colors whitespace-nowrap"
               >
-                Sign In
+                {l.signIn}
               </button>
             </form>
           </div>
@@ -210,8 +211,8 @@ export function LoginPage() {
           {user && (
             <div className="bg-[#DCEFE3]/60 rounded-2xl border border-[#075B62]/20 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm text-[#124D52]">
-                <span className="font-bold">Active workspace session:</span> {user.name} (
-                {user.role === 'leader' ? 'SHG Leader' : 'SHG Member'})
+                <span className="font-bold">{l.activeSession}</span> {user.name} (
+                {user.role === 'leader' ? copy.common.leaderRole : copy.common.memberRole})
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -221,14 +222,14 @@ export function LoginPage() {
                   }
                   className="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#075B62] text-white text-xs font-semibold hover:bg-[#124D52]"
                 >
-                  Open Workspace
+                  {l.openWorkspace}
                 </button>
                 <button
                   type="button"
                   onClick={() => logout()}
                   className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#075B62]/25 bg-white text-xs font-semibold text-[#124D52] hover:bg-[#FFF8EF]"
                 >
-                  Sign Out
+                  {copy.common.signOut}
                 </button>
               </div>
             </div>
@@ -243,10 +244,10 @@ export function LoginPage() {
                 </div>
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#124D52]">
-                    Cloud Account Sign-In &amp; Register
+                    {l.cloudTitle}
                   </h2>
                   <p className="text-xs text-[#252525]/70">
-                    Sign in or register automatically with Google to save your SHG profile, orders, and datasets in the cloud
+                    {l.cloudSubtitle}
                   </p>
                 </div>
               </div>
@@ -268,9 +269,9 @@ export function LoginPage() {
                         {cloudUser.displayName || cloudUser.email}
                       </div>
                       <div className="text-xs text-[#252525]/75 truncate">
-                        {cloudUser.email} · Registered as{' '}
+                        {cloudUser.email} · {l.registeredAs}{' '}
                         <span className="font-semibold text-[#075B62]">
-                          {cloudRole === 'leader' ? 'SHG Leader' : 'SHG Member'}
+                          {cloudRole === 'leader' ? copy.common.leaderRole : copy.common.memberRole}
                         </span>
                       </div>
                     </div>
@@ -282,7 +283,7 @@ export function LoginPage() {
                       disabled={syncBusy || signingInId !== null}
                       className="min-h-[42px] px-4 py-2 rounded-xl bg-[#075B62] text-white text-xs sm:text-sm font-semibold hover:bg-[#124D52] inline-flex items-center gap-1.5"
                     >
-                      <span>Continue to Workspace</span>
+                      <span>{l.continueWorkspace}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button
@@ -292,7 +293,7 @@ export function LoginPage() {
                       className="min-h-[42px] px-3 py-2 rounded-xl border border-[#075B62]/25 bg-white text-xs font-semibold text-[#124D52] hover:bg-[#FFF8EF] inline-flex items-center gap-1.5"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
+                      <span>{copy.common.signOut}</span>
                     </button>
                   </div>
                 </div>
@@ -301,7 +302,7 @@ export function LoginPage() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <div className="text-xs font-semibold text-[#124D52]">
-                    Choose your role to sign in or register:
+                    {l.chooseRolePrompt}
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
@@ -313,7 +314,7 @@ export function LoginPage() {
                           : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
                       }`}
                     >
-                      SHG Leader
+                      {copy.common.leaderRole}
                     </button>
                     <button
                       type="button"
@@ -324,7 +325,7 @@ export function LoginPage() {
                           : 'bg-[#FFF8EF] text-[#124D52] border-[#075B62]/20'
                       }`}
                     >
-                      SHG Member
+                      {copy.common.memberRole}
                     </button>
                   </div>
                 </div>
@@ -338,8 +339,8 @@ export function LoginPage() {
                   <Cloud className="w-5 h-5" />
                   <span>
                     {syncBusy || signingInId === 'cloud'
-                      ? 'Connecting Cloud Account...'
-                      : 'Sign In / Register with Google'}
+                      ? l.connectingCloud
+                      : l.signInGoogle}
                   </span>
                 </button>
               </div>
@@ -350,14 +351,14 @@ export function LoginPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#075B62]/10">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#124D52]">
-                  Instant Demo Accounts
+                  {l.demoAccountsTitle}
                 </h2>
                 <p className="text-sm text-[#252525]/70">
-                  Pre-loaded with Order ORD-2026-0012 (500 Cotton Bags) · Saraswati Mahila SHG
+                  {l.demoAccountsSubtitle}
                 </p>
               </div>
               <span className="text-xs font-semibold text-[#8274A8]">
-                Offline-Ready Demo
+                {l.offlineReadyDemo}
               </span>
             </div>
 
@@ -369,7 +370,7 @@ export function LoginPage() {
 
             {loadingAccounts ? (
               <div className="py-10 text-center text-sm text-[#252525]/60">
-                Loading Saraswati Mahila SHG demo accounts...
+                {l.loadingDemo}
               </div>
             ) : (
               <div className="space-y-5">
@@ -377,7 +378,7 @@ export function LoginPage() {
                 {leaderAccount && (
                   <div className="space-y-2">
                     <div className="text-xs font-semibold text-[#075B62]">
-                      SHG Leader Role (Full Order, Pricing, Quality &amp; Payout Controls)
+                      {l.leaderSectionLabel}
                     </div>
                     <button
                       type="button"
@@ -394,12 +395,12 @@ export function LoginPage() {
                             {leaderAccount.name}
                           </div>
                           <div className="text-xs text-white/80 font-mono-num">
-                            Demo Leader · {leaderAccount.phone} · Language: {leaderAccount.preferred_language.toUpperCase()}
+                            {l.demoLeaderTag} · {leaderAccount.phone} · {l.languageLabel}: {leaderAccount.preferred_language.toUpperCase()}
                           </div>
                         </div>
                       </div>
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold shrink-0">
-                        {signingInId === leaderAccount.id ? 'Signing in...' : 'Enter Leader Workspace'}
+                        {signingInId === leaderAccount.id ? l.signingIn : l.enterLeaderWorkspace}
                         <ArrowRight className="w-4 h-4" />
                       </span>
                     </button>
@@ -409,7 +410,7 @@ export function LoginPage() {
                 {/* Member Demo Cards */}
                 <div className="space-y-2.5">
                   <div className="text-xs font-semibold text-[#8274A8]">
-                    SHG Member Roles (Private Work, Progress Updates &amp; Personal Audio Earnings)
+                    {l.memberSectionLabel}
                   </div>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {memberAccounts.map((acc) => (
@@ -431,10 +432,10 @@ export function LoginPage() {
                               {acc.name}
                             </div>
                             <div className="text-xs text-[#252525]/70 font-mono-num truncate">
-                              Demo Member · {acc.phone}
+                              {l.demoMemberTag} · {acc.phone}
                             </div>
                             <div className="text-xs text-[#8274A8] truncate mt-0.5">
-                              {acc.skills || 'Cotton stitching'}
+                              {acc.skills || l.defaultSkills}
                             </div>
                           </div>
                         </div>

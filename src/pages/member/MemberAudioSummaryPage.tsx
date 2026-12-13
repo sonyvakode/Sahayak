@@ -13,6 +13,7 @@ import { AppShell } from '../../components/AppShell';
 import { WorkflowScreenLayout } from '../../components/WorkflowScreenLayout';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
 import { useAuth } from '../../context/AuthContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import { getMemberAvatar } from '../../lib/memberAvatars';
 import type { SupportedLanguage } from '../../types';
@@ -59,6 +60,8 @@ export function MemberAudioSummaryPage({
 }) {
   const { user, language, setLanguage } = useAuth();
   const navigate = useNavigate();
+  const copy = getCopy(language);
+  const ma = copy.memberAudio;
   const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(language || 'en');
   const [preview, setPreview] = useState<AudioPreviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -78,6 +81,11 @@ export function MemberAudioSummaryPage({
       progressTimerRef.current = null;
     }
   };
+
+  useEffect(() => {
+    stopPlayback();
+    setSelectedLang(language);
+  }, [language]);
 
   useEffect(() => {
     setLoading(true);
@@ -190,18 +198,15 @@ export function MemberAudioSummaryPage({
         audio.onerror = () => speakBrowserFallback(res.audio.scriptText, selectedLang);
         setPlaying(true);
         setPaused(false);
-        setProviderNotice(`Playing regional audio via ${res.audio.provider}`);
+        setProviderNotice(formatMessage(ma.playingRegionalVia, { provider: res.audio.provider }));
         await audio.play();
       } else {
-        setProviderNotice(
-          res.audio.notice ||
-            'Demo Mode: Reading your private earnings aloud with readable text below.'
-        );
+        setProviderNotice(res.audio.notice || ma.demoNotice);
         speakBrowserFallback(res.audio.scriptText, selectedLang);
       }
     } catch {
       if (scriptText) {
-        setProviderNotice('Demo Mode: Playing readable script via browser speech synthesis.');
+        setProviderNotice(ma.browserSpeechNotice);
         speakBrowserFallback(scriptText, selectedLang);
       }
     } finally {
@@ -246,32 +251,32 @@ export function MemberAudioSummaryPage({
                 {payout.member_name}
               </h2>
               <div className="text-xs font-semibold text-[#8274A8]">
-                SHG Member · {payout.order_id} ({payout.product_name})
+                {ma.shgMember} · {payout.order_id} ({payout.product_name})
               </div>
             </div>
           </div>
           <div className="flex items-center gap-1 text-xs font-medium text-[#075B62]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Private Audio</span>
+            <span className="hidden sm:inline">{ma.privateAudio}</span>
           </div>
         </div>
 
         {/* Earnings Summary Cards */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center">
           <div className="p-2.5 sm:p-4 rounded-2xl bg-[#E9E3F5]/55">
-            <div className="text-[10px] sm:text-[11px] text-[#777777]">Accepted</div>
+            <div className="text-[10px] sm:text-[11px] text-[#777777]">{ma.accepted}</div>
             <div className="font-mono-num text-lg sm:text-2xl font-bold text-[#124D52] mt-0.5">
               {payout.accepted_pieces}
             </div>
           </div>
           <div className="p-2.5 sm:p-4 rounded-2xl bg-[#E9E3F5]/55">
-            <div className="text-[10px] sm:text-[11px] text-[#777777]">Rate / Pc</div>
+            <div className="text-[10px] sm:text-[11px] text-[#777777]">{ma.ratePerPc}</div>
             <div className="font-mono-num text-lg sm:text-2xl font-bold text-[#124D52] mt-0.5">
               ₹{payout.rate_per_piece}
             </div>
           </div>
           <div className="p-2.5 sm:p-4 rounded-2xl bg-[#DCEFE3]">
-            <div className="text-[10px] sm:text-[11px] text-[#14532D] font-semibold">Earnings</div>
+            <div className="text-[10px] sm:text-[11px] text-[#14532D] font-semibold">{ma.earnings}</div>
             <div className="font-mono-num text-lg sm:text-2xl font-bold text-[#14532D] mt-0.5">
               ₹{payout.gross_earnings.toLocaleString('en-IN')}
             </div>
@@ -288,7 +293,7 @@ export function MemberAudioSummaryPage({
               type="button"
               onClick={playing ? handlePause : handlePlayOrResume}
               disabled={synthesizing}
-              aria-label={playing ? 'Pause audio' : 'Play audio summary'}
+              aria-label={playing ? ma.pause : copy.common.listenAudio}
               className="relative z-10 w-28 h-28 rounded-full bg-[#075B62] text-white hover:bg-[#124D52] flex items-center justify-center shadow-lg transition-transform active:scale-95"
             >
               {playing ? <Pause className="w-10 h-10" /> : <Play className="w-11 h-11 ml-1" />}
@@ -300,12 +305,12 @@ export function MemberAudioSummaryPage({
             <div className="flex items-center justify-between text-[11px] font-mono-num text-[#777777]">
               <span>
                 {playing
-                  ? 'Playing audio summary...'
+                  ? ma.playingSummary
                   : paused
-                    ? 'Paused'
+                    ? ma.paused
                     : progressPct === 100
-                      ? 'Playback complete'
-                      : 'Ready to play'}
+                      ? ma.playbackComplete
+                      : ma.readyToPlay}
               </span>
               <span>{progressPct}%</span>
             </div>
@@ -325,7 +330,7 @@ export function MemberAudioSummaryPage({
               className="min-h-[44px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-white text-[#124D52] text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-45"
             >
               <Pause className="w-4 h-4" />
-              <span>Pause</span>
+              <span>{ma.pause}</span>
             </button>
 
             <button
@@ -335,7 +340,7 @@ export function MemberAudioSummaryPage({
               className="min-h-[44px] px-5 py-2 rounded-xl bg-[#E9E3F5] text-[#124D52] text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#8274A8] hover:text-white transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>{synthesizing ? 'Preparing Audio...' : 'Replay'}</span>
+              <span>{synthesizing ? ma.preparingAudio : ma.replay}</span>
             </button>
           </div>
         </div>
@@ -343,7 +348,7 @@ export function MemberAudioSummaryPage({
         {/* Regional Language Selection Buttons */}
         <div className="space-y-2">
           <div className="text-xs font-semibold text-[#777777] text-center">
-            Select Preferred Language
+            {ma.selectPreferredLanguage}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
@@ -383,7 +388,10 @@ export function MemberAudioSummaryPage({
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#075B62]">
             <Volume2 className="w-4 h-4" />
             <span>
-              Earnings Summary ({user?.name} · {selectedLang.toUpperCase()})
+              {formatMessage(ma.earningsSummaryTitle, {
+                name: user?.name || '',
+                lang: selectedLang.toUpperCase(),
+              })}
             </span>
           </div>
           <p className="text-base font-medium text-[#252525] leading-relaxed">{scriptText}</p>
@@ -400,7 +408,7 @@ export function MemberAudioSummaryPage({
   }
 
   return (
-    <AppShell title="Member Audio Playback">
+    <AppShell title={ma.pageTitle}>
       <div className="max-w-xl mx-auto">
         {loading || !payout ? (
           <div className="h-96 rounded-3xl bg-white animate-pulse" />
@@ -410,14 +418,14 @@ export function MemberAudioSummaryPage({
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                aria-label="Go back"
+                aria-label={copy.common.goBack}
                 className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <div className="text-center">
                 <h2 className="font-display text-lg font-bold text-[#124D52]">
-                  Member Audio Playback
+                  {ma.pageTitle}
                 </h2>
                 <p className="text-xs font-mono-num text-[#777777]">
                   {payout.order_id} · {payout.product_name}
@@ -426,7 +434,7 @@ export function MemberAudioSummaryPage({
               <button
                 type="button"
                 onClick={() => navigate('/member/dashboard')}
-                aria-label="Close to member home"
+                aria-label={copy.common.closeToDashboard}
                 className="w-11 h-11 rounded-xl bg-white text-[#124D52] flex items-center justify-center hover:bg-[#E9E3F5]/60"
               >
                 <X className="w-5 h-5" />

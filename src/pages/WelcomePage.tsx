@@ -11,56 +11,30 @@ import {
 } from 'lucide-react';
 import { WorkflowScreenLayout } from '../components/WorkflowScreenLayout';
 import { useAuth } from '../context/AuthContext';
-import { LANGUAGE_OPTIONS } from '../i18n/translations';
+import { LANGUAGE_OPTIONS, getCopy } from '../i18n/translations';
 import type { SupportedLanguage } from '../types';
 
-const FEATURE_CARDS = [
-  {
-    title: 'Voice-Based Order Management',
-    description:
-      'Record customer orders in Telugu, Hindi, Kannada, or English and review structured quantities and deadlines.',
-    icon: Mic,
-    to: '/voice-intake',
-    bg: 'bg-[#E9E3F5]/60',
-  },
-  {
-    title: 'Smart Work Allocation',
-    description:
-      'Distribute bulk orders fairly across available SHG members based on skill, daily capacity, and workload balance.',
-    icon: Users,
-    to: '/work-allocation',
-    bg: 'bg-[#DCEFE3]/70',
-  },
-  {
-    title: 'Production and Quality Tracking',
-    description:
-      'Separate completed pieces from quality-accepted pieces, identify rework early, and stay ahead of delivery deadlines.',
-    icon: Activity,
-    to: '/order-progress',
-    bg: 'bg-[#E9E3F5]/60',
-  },
-  {
-    title: 'Transparent Member Payments',
-    description:
-      'Calculate member payouts deterministically from accepted pieces, approve transparently, and share audio summaries.',
-    icon: Wallet,
-    to: '/payout-summary',
-    bg: 'bg-[#DCEFE3]/70',
-  },
+const FEATURE_META = [
+  { icon: Mic, to: '/voice-intake', bg: 'bg-[#E9E3F5]/60' },
+  { icon: Users, to: '/work-allocation', bg: 'bg-[#DCEFE3]/70' },
+  { icon: Activity, to: '/order-progress', bg: 'bg-[#E9E3F5]/60' },
+  { icon: Wallet, to: '/payout-summary', bg: 'bg-[#DCEFE3]/70' },
 ];
 
-const WORKFLOW_CHAIN = [
-  { label: 'Voice Order', to: '/voice-intake' },
-  { label: 'Work Allocation', to: '/work-allocation' },
-  { label: 'Production Tracking', to: '/order-progress' },
-  { label: 'Quality Inspection', to: '/order-progress' },
-  { label: 'Payout Approval', to: '/payout-summary' },
-  { label: 'Member Earnings', to: '/member-audio' },
+const WORKFLOW_CHAIN_PATHS = [
+  '/voice-intake',
+  '/work-allocation',
+  '/order-progress',
+  '/order-progress',
+  '/payout-summary',
+  '/member-audio',
 ];
 
 export function WelcomePage() {
   const { language, setLanguage, loginDemo } = useAuth();
   const navigate = useNavigate();
+  const copy = getCopy(language);
+  const w = copy.welcome;
 
   const handleExploreDemo = async () => {
     try {
@@ -73,8 +47,8 @@ export function WelcomePage() {
 
   return (
     <WorkflowScreenLayout
-      pageTitle="SahayakSHG"
-      pageSubtitle="Voice-First AI Assistant for Indian Women's Self-Help Groups"
+      pageTitle={w.pageTitle}
+      pageSubtitle={w.pageSubtitle}
     >
       <div className="space-y-8">
         {/* Welcome Top Banner Card */}
@@ -86,16 +60,16 @@ export function WelcomePage() {
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <div className="font-display text-lg font-bold text-[#075B62]">SahayakSHG</div>
+                <div className="font-display text-lg font-bold text-[#075B62]">{w.pageTitle}</div>
                 <div className="text-xs text-[#777777]">
-                  Voice-First AI Assistant for Indian Women&apos;s Self-Help Groups
+                  {w.pageSubtitle}
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <label htmlFor="welcome-lang" className="sr-only">
-                Language selector
+                {copy.common.languageSelection}
               </label>
               <select
                 id="welcome-lang"
@@ -113,7 +87,7 @@ export function WelcomePage() {
                 to="/login"
                 className="min-h-[42px] px-4 py-2 rounded-xl border border-[#075B62]/25 bg-white text-xs sm:text-sm font-semibold text-[#124D52] hover:bg-[#E9E3F5]/50 inline-flex items-center transition-colors"
               >
-                Sign In / Register
+                {copy.common.signInRegister}
               </Link>
             </div>
           </div>
@@ -121,11 +95,11 @@ export function WelcomePage() {
           {/* Main Hero Section */}
           <div className="max-w-3xl space-y-4 py-2">
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#124D52] leading-tight text-balance">
-              Empowering Women&apos;s Self-Help Groups Through Voice-First AI
+              {w.heroTitle}
             </h2>
 
             <p className="text-base sm:text-lg text-[#252525]/80 leading-relaxed">
-              Manage orders, distribute work, track production, and calculate earnings through a simple, accessible digital assistant.
+              {w.heroSubtitle}
             </p>
 
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
@@ -133,7 +107,7 @@ export function WelcomePage() {
                 to="/voice-intake"
                 className="min-h-[50px] px-6 py-3 rounded-2xl bg-[#075B62] text-white text-sm sm:text-base font-bold hover:bg-[#124D52] inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
               >
-                <span>Get Started</span>
+                <span>{w.getStarted}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
 
@@ -142,7 +116,7 @@ export function WelcomePage() {
                 onClick={handleExploreDemo}
                 className="min-h-[50px] px-6 py-3 rounded-2xl border-2 border-[#075B62] bg-white text-[#075B62] text-sm sm:text-base font-bold hover:bg-[#E9E3F5]/45 inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Explore Demo</span>
+                <span>{w.exploreDemo}</span>
               </button>
             </div>
           </div>
@@ -150,18 +124,19 @@ export function WelcomePage() {
 
         {/* Feature Introduction (4 Clean Cards) */}
         <section className="space-y-3">
-          <h3 className="font-display text-lg font-bold text-[#124D52]">Core Capabilities</h3>
+          <h3 className="font-display text-lg font-bold text-[#124D52]">{w.coreCapabilities}</h3>
           <div className="grid sm:grid-cols-2 gap-4">
-            {FEATURE_CARDS.map((card, idx) => {
-              const Icon = card.icon;
+            {w.features.map((card, idx) => {
+              const meta = FEATURE_META[idx];
+              const Icon = meta.icon;
               return (
                 <Link
-                  key={card.title}
-                  to={card.to}
+                  key={meta.to}
+                  to={meta.to}
                   className="bg-[#FFFCF7] rounded-2xl border border-[#075B62]/15 p-5 hover:border-[#075B62] hover:shadow-sm transition-all flex items-start gap-4 group"
                 >
                   <div
-                    className={`w-12 h-12 rounded-2xl ${card.bg} text-[#075B62] flex items-center justify-center shrink-0`}
+                    className={`w-12 h-12 rounded-2xl ${meta.bg} text-[#075B62] flex items-center justify-center shrink-0`}
                   >
                     <Icon className="w-6 h-6" />
                   </div>
@@ -184,23 +159,23 @@ export function WelcomePage() {
         <section className="bg-[#FFFCF7] rounded-2xl border border-[#075B62]/15 p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-base font-bold text-[#124D52]">
-              End-to-End SHG Order Workflow
+              {w.workflowTitle}
             </h3>
             <span className="text-xs font-medium text-[#8274A8]">
-              Sample Order: ORD-2026-0012 · 500 Cotton Bags
+              {w.sampleOrderBadge}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {WORKFLOW_CHAIN.map((step, index) => (
-              <div key={step.label} className="flex items-center gap-2">
+            {w.workflowChain.map((label, index) => (
+              <div key={index} className="flex items-center gap-2">
                 <Link
-                  to={step.to}
+                  to={WORKFLOW_CHAIN_PATHS[index]}
                   className="px-3.5 py-2 rounded-xl bg-[#FFF8EF] border border-[#075B62]/18 text-xs sm:text-sm font-semibold text-[#124D52] hover:bg-[#075B62] hover:text-white transition-colors"
                 >
-                  {step.label}
+                  {label}
                 </Link>
-                {index < WORKFLOW_CHAIN.length - 1 && (
+                {index < w.workflowChain.length - 1 && (
                   <ArrowRight className="w-4 h-4 text-[#8274A8] shrink-0" />
                 )}
               </div>
@@ -210,15 +185,11 @@ export function WelcomePage() {
           <div className="grid sm:grid-cols-2 gap-3 pt-2 text-xs text-[#777777]">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#075B62] shrink-0" />
-              <span>
-                Deterministic calculations for all quantities, quality acceptance, and group payouts.
-              </span>
+              <span>{w.bullet1}</span>
             </div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#075B62] shrink-0" />
-              <span>
-                Privacy-first role separation so every member hears only her own earnings.
-              </span>
+              <span>{w.bullet2}</span>
             </div>
           </div>
         </section>

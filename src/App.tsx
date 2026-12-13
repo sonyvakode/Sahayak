@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { OfflineProvider } from './context/OfflineContext';
+import { getCopy } from './i18n/translations';
 import { WelcomePage } from './pages/WelcomePage';
 import { HelpSupportPage } from './pages/HelpSupportPage';
 import { LoginPage } from './pages/LoginPage';
@@ -33,12 +34,13 @@ function ProtectedRoute({
   allowedRoles?: UserRole[];
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, language } = useAuth();
+  const copy = getCopy(language);
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FFF8EF] flex items-center justify-center text-sm font-medium text-[#075B62]">
-        Loading SahayakSHG...
+        {copy.common.loading}
       </div>
     );
   }
@@ -73,7 +75,8 @@ function WorkflowScreenRoute({
   anyAuthenticated?: boolean;
   children: React.ReactNode;
 }) {
-  const { user, loading, loginDemo } = useAuth();
+  const { user, loading, loginDemo, language } = useAuth();
+  const copy = getCopy(language);
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
   const attemptedKeyRef = React.useRef<string | null>(null);
@@ -118,7 +121,7 @@ function WorkflowScreenRoute({
           }}
           className="min-h-[44px] px-5 py-2 rounded-xl bg-[#075B62] text-white text-sm font-semibold"
         >
-          Retry Session
+          {copy.common.retrySession}
         </button>
       </div>
     );
@@ -127,7 +130,7 @@ function WorkflowScreenRoute({
   if (loading || switching || needsSwitch) {
     return (
       <div className="min-h-screen bg-[#FFF8EF] flex items-center justify-center text-sm font-medium text-[#075B62]">
-        Loading SahayakSHG...
+        {copy.common.loading}
       </div>
     );
   }

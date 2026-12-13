@@ -4,6 +4,7 @@ import { Volume2, Briefcase, CheckSquare, Wallet, ArrowRight } from 'lucide-reac
 import { AppShell } from '../../components/AppShell';
 import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
+import { formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 
 interface MemberDashboardData {
@@ -31,8 +32,10 @@ interface MemberDashboardData {
 }
 
 export function MemberDashboardPage() {
-  const { user } = useAuth();
+  const { user, language } = useAuth();
   const { pendingCount } = useOffline();
+  const copy = getCopy(language);
+  const md = copy.memberDashboard;
   const [data, setData] = useState<MemberDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +50,7 @@ export function MemberDashboardPage() {
   const totalAccepted = data?.payouts.reduce((s, p) => s + p.accepted_pieces, 0) ?? 0;
 
   return (
-    <AppShell title={`Welcome, ${user?.name || 'Member'}`}>
+    <AppShell title={formatMessage(md.welcomePrefix, { name: user?.name || copy.common.memberShort })}>
       {loading || !data ? (
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="h-36 rounded-2xl bg-white animate-pulse" />
@@ -58,12 +61,14 @@ export function MemberDashboardPage() {
           {/* Primary Audio Earnings Shortcut */}
           <section className="bg-[#075B62] text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-xs text-white/80">Personal Audio Assistant · Private to {user?.name}</p>
+              <p className="text-xs text-white/80">
+                {formatMessage(md.eyebrow, { name: user?.name || '' })}
+              </p>
               <h2 className="font-display text-xl sm:text-2xl font-bold">
-                Listen to Your Earnings Summary
+                {md.listenTitle}
               </h2>
               <p className="text-sm text-white/85">
-                Hear your accepted pieces and payout amount in Telugu, Hindi, Kannada, or English.
+                {md.listenDesc}
               </p>
             </div>
             <Link
@@ -71,7 +76,7 @@ export function MemberDashboardPage() {
               className="min-h-[52px] px-6 py-3 rounded-xl bg-[#FFF8EF] text-[#075B62] font-bold text-sm hover:bg-white inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap"
             >
               <Volume2 className="w-5 h-5" />
-              <span>Listen Now</span>
+              <span>{md.listenNow}</span>
             </Link>
           </section>
 
@@ -82,14 +87,14 @@ export function MemberDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/15 p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-semibold text-[#252525]/70">
-                <span>Assigned Work</span>
+                <span>{md.assignedWork}</span>
                 <Briefcase className="w-4 h-4 text-[#075B62]" />
               </div>
               <div className="font-mono-num text-3xl font-bold text-[#124D52] mt-2">
                 {activeWork?.allocated_qty ?? 0}
               </div>
               <div className="text-xs text-[#252525]/65 mt-1">
-                {activeWork?.product_name || 'No active task'}
+                {activeWork?.product_name || md.noActiveTask}
               </div>
             </Link>
 
@@ -98,14 +103,14 @@ export function MemberDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/15 p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-semibold text-[#252525]/70">
-                <span>Completed</span>
+                <span>{md.completed}</span>
                 <CheckSquare className="w-4 h-4 text-[#075B62]" />
               </div>
               <div className="font-mono-num text-3xl font-bold text-[#075B62] mt-2">
                 {activeWork?.completed_qty ?? 0}
               </div>
               <div className="text-xs text-[#252525]/65 mt-1">
-                {pendingCount > 0 ? `${pendingCount} queued offline` : 'Tap to report work'}
+                {pendingCount > 0 ? formatMessage(md.queuedOffline, { count: pendingCount }) : md.tapToReport}
               </div>
             </Link>
 
@@ -114,14 +119,14 @@ export function MemberDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/15 p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-semibold text-[#252525]/70">
-                <span>Accepted Pieces</span>
+                <span>{md.acceptedPieces}</span>
                 <CheckSquare className="w-4 h-4 text-[#14532D]" />
               </div>
               <div className="font-mono-num text-3xl font-bold text-[#14532D] mt-2">
                 {totalAccepted}
               </div>
               <div className="text-xs text-[#252525]/65 mt-1">
-                {activeWork?.rework_qty ?? 0} needing rework
+                {activeWork?.rework_qty ?? 0} {md.needingRework}
               </div>
             </Link>
 
@@ -130,13 +135,13 @@ export function MemberDashboardPage() {
               className="bg-white rounded-2xl border border-[#075B62]/15 p-5 hover:border-[#075B62] transition-colors"
             >
               <div className="flex items-center justify-between text-xs font-semibold text-[#252525]/70">
-                <span>My Total Earnings</span>
+                <span>{md.myTotalEarnings}</span>
                 <Wallet className="w-4 h-4 text-[#14532D]" />
               </div>
               <div className="font-mono-num text-3xl font-bold text-[#14532D] mt-2">
                 ₹{totalEarnings.toLocaleString('en-IN')}
               </div>
-              <div className="text-xs text-[#252525]/65 mt-1">Private to your account</div>
+              <div className="text-xs text-[#252525]/65 mt-1">{md.privateToAccount}</div>
             </Link>
           </section>
 
@@ -148,9 +153,9 @@ export function MemberDashboardPage() {
             >
               <div>
                 <div className="font-display text-base font-bold text-[#124D52]">
-                  Listen to Instructions
+                  {md.listenInstructions}
                 </div>
-                <div className="text-xs text-[#252525]/70">Audio guide for your task</div>
+                <div className="text-xs text-[#252525]/70">{md.audioGuide}</div>
               </div>
               <ArrowRight className="w-5 h-5 text-[#075B62]" />
             </Link>
@@ -161,9 +166,9 @@ export function MemberDashboardPage() {
             >
               <div>
                 <div className="font-display text-base font-bold text-[#124D52]">
-                  Report Finished Pieces
+                  {md.reportFinished}
                 </div>
-                <div className="text-xs text-[#252525]/70">Works offline or online</div>
+                <div className="text-xs text-[#252525]/70">{md.worksOfflineOnline}</div>
               </div>
               <ArrowRight className="w-5 h-5 text-[#075B62]" />
             </Link>
@@ -174,9 +179,9 @@ export function MemberDashboardPage() {
             >
               <div>
                 <div className="font-display text-base font-bold text-[#124D52]">
-                  Hear My Payout
+                  {md.hearMyPayout}
                 </div>
-                <div className="text-xs text-[#252525]/70">Telugu · Hindi · Kannada</div>
+                <div className="text-xs text-[#252525]/70">{md.langList}</div>
               </div>
               <Volume2 className="w-5 h-5 text-[#075B62]" />
             </Link>

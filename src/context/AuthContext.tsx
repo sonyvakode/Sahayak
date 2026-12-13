@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { isSupportedLanguage } from '../i18n/translations';
 import type { AuthUser, GroupInfo, SupportedLanguage } from '../types';
 
 interface AuthContextValue {
@@ -19,15 +20,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [group, setGroup] = useState<GroupInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [language, setLanguageState] = useState<SupportedLanguage>('en');
+  const [language, setLanguageState] = useState<SupportedLanguage>(() => {
+    const saved = localStorage.getItem('sahayak_lang');
+    return isSupportedLanguage(saved) ? saved : 'en';
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const refreshSession = async () => {
     try {
       const data = await apiFetch<{ user: AuthUser; group: GroupInfo }>('/api/auth/me');
       setUser(data.user);
       setGroup(data.group);
-      const savedLang = localStorage.getItem('sahayak_lang') as SupportedLanguage | null;
-      setLanguageState(savedLang || data.user.preferredLanguage || 'en');
+      const savedLang = localStorage.getItem('sahayak_lang');
+      if (isSupportedLanguage(savedLang)) {
+        setLanguageState(savedLang);
+      } else if (isSupportedLanguage(data.user.preferredLanguage)) {
+        setLanguageState(data.user.preferredLanguage);
+      } else {
+        setLanguageState('en');
+      }
     } catch {
       setUser(null);
       setGroup(null);
@@ -37,8 +51,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('sahayak_lang') as SupportedLanguage | null;
-    if (savedLang) setLanguageState(savedLang);
     refreshSession();
   }, []);
 
@@ -49,6 +61,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     localStorage.setItem('sahayak_token', data.token);
     setUser(data.user);
+    const savedLang = localStorage.getItem('sahayak_lang');
+    if (isSupportedLanguage(savedLang) && savedLang !== data.user.preferredLanguage) {
+      apiFetch('/api/settings/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ preferredLanguage: savedLang }),
+      }).catch(() => {});
+    }
     await refreshSession();
     return data.user;
   };

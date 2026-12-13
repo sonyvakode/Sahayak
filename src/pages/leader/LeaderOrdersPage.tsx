@@ -4,10 +4,15 @@ import { Mic, ArrowRight } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
 import { OrderStatusText } from '../../components/StatusText';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import { getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { OrderRecord } from '../../types';
 
 export function LeaderOrdersPage() {
+  const { language } = useAuth();
+  const copy = getCopy(language);
+  const lo = copy.leaderOrders;
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [filter, setFilter] = useState<'all' | 'active' | 'approval' | 'completed'>('all');
   const [loading, setLoading] = useState(true);
@@ -29,15 +34,15 @@ export function LeaderOrdersPage() {
   });
 
   return (
-    <AppShell title="Orders">
+    <AppShell title={lo.pageTitle}>
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-1 p-1 bg-white border border-[#075B62]/12 rounded-xl w-fit">
             {[
-              { id: 'all', label: 'All Orders' },
-              { id: 'active', label: 'Active' },
-              { id: 'approval', label: 'Needs Approval' },
-              { id: 'completed', label: 'Completed' },
+              { id: 'all', label: lo.tabs.all },
+              { id: 'active', label: lo.tabs.active },
+              { id: 'approval', label: lo.tabs.approval },
+              { id: 'completed', label: lo.tabs.completed },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -59,7 +64,7 @@ export function LeaderOrdersPage() {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#075B62] text-white text-sm font-semibold hover:bg-[#124D52] transition-colors min-h-[44px] whitespace-nowrap"
           >
             <Mic className="w-4 h-4" />
-            <span>New Voice Order</span>
+            <span>{lo.newVoiceOrder}</span>
           </Link>
         </div>
 
@@ -71,13 +76,13 @@ export function LeaderOrdersPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-white rounded-2xl border border-[#075B62]/12 p-10 text-center space-y-3">
-            <p className="text-base font-semibold text-[#124D52]">No orders match this filter.</p>
+            <p className="text-base font-semibold text-[#124D52]">{lo.noMatchingOrders}</p>
             <Link
               to="/leader/orders/new"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#075B62] text-white text-sm font-semibold"
             >
               <Mic className="w-4 h-4" />
-              <span>Record New Voice Order</span>
+              <span>{lo.recordNewVoiceOrder}</span>
             </Link>
           </div>
         ) : (
@@ -106,10 +111,10 @@ export function LeaderOrdersPage() {
                           <span aria-hidden="true">·</span>
                           <span>{order.buyer_name}</span>
                           <span aria-hidden="true">·</span>
-                          <span>Due {order.due_date}</span>
+                          <span>{copy.common.due} {order.due_date}</span>
                         </div>
                         <h2 className="font-display text-lg font-bold text-[#124D52] mt-1">
-                          {order.product_name} — <span className="font-mono-num">{order.quantity}</span> units
+                          {order.product_name} — <span className="font-mono-num">{order.quantity}</span> {copy.common.units}
                         </h2>
                         <div className="mt-1">
                           <OrderStatusText status={order.status} />
@@ -123,11 +128,11 @@ export function LeaderOrdersPage() {
                               ₹{Number(order.suggested_selling_price).toLocaleString('en-IN')}
                             </div>
                             <div className="text-xs text-[#252525]/65 font-mono-num">
-                              ₹{Number(order.price_per_unit).toFixed(2)}/unit · ₹{Number(order.worker_rate_per_piece).toFixed(0)}/pc pay
+                              ₹{Number(order.price_per_unit).toFixed(2)}/{lo.perUnit} · ₹{Number(order.worker_rate_per_piece).toFixed(0)}/{lo.perPcPay}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xs font-semibold text-[#B45309]">Pricing not yet set</span>
+                          <span className="text-xs font-semibold text-[#B45309]">{lo.pricingNotSet}</span>
                         )}
                       </div>
                     </div>
@@ -135,11 +140,11 @@ export function LeaderOrdersPage() {
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs text-[#252525]/75">
                         <span>
-                          Production: <strong className="font-mono-num">{completed}</strong> /{' '}
+                          {lo.production}: <strong className="font-mono-num">{completed}</strong> /{' '}
                           <strong className="font-mono-num">{order.quantity}</strong> ({pct}%)
                         </span>
                         <span>
-                          Accepted: <strong className="font-mono-num">{order.accepted_qty ?? 0}</strong> · Rework:{' '}
+                          {lo.accepted}: <strong className="font-mono-num">{order.accepted_qty ?? 0}</strong> · {lo.rework}:{' '}
                           <strong className="font-mono-num">{order.rework_qty ?? 0}</strong>
                         </span>
                       </div>
@@ -156,31 +161,31 @@ export function LeaderOrdersPage() {
                         to={`/leader/pricing?orderId=${order.id}`}
                         className="px-3 py-1.5 rounded-xl border border-[#075B62]/20 text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 min-h-[36px] inline-flex items-center"
                       >
-                        Pricing
+                        {lo.pricing}
                       </Link>
                       <Link
                         to={`/leader/allocation?orderId=${order.id}`}
                         className="px-3 py-1.5 rounded-xl border border-[#075B62]/20 text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 min-h-[36px] inline-flex items-center"
                       >
-                        Work Allocation
+                        {lo.workAllocation}
                       </Link>
                       <Link
                         to={`/leader/quality?orderId=${order.id}`}
                         className="px-3 py-1.5 rounded-xl border border-[#075B62]/20 text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 min-h-[36px] inline-flex items-center"
                       >
-                        Quality Check
+                        {lo.qualityCheck}
                       </Link>
                       <Link
                         to={`/leader/consolidation?orderId=${order.id}`}
                         className="px-3 py-1.5 rounded-xl border border-[#075B62]/20 text-xs font-semibold text-[#124D52] hover:bg-[#E9E3F5]/40 min-h-[36px] inline-flex items-center"
                       >
-                        Consolidation
+                        {lo.consolidation}
                       </Link>
                       <Link
                         to={`/leader/payouts?orderId=${order.id}`}
                         className="px-3 py-1.5 rounded-xl bg-[#075B62] text-white text-xs font-semibold hover:bg-[#124D52] min-h-[36px] inline-flex items-center gap-1 ml-auto"
                       >
-                        <span>Payouts</span>
+                        <span>{lo.payouts}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
