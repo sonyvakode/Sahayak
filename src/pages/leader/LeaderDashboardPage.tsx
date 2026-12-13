@@ -52,7 +52,7 @@ export function LeaderDashboardPage() {
   useEffect(() => {
     apiFetch<DashboardResponse>('/api/leader/dashboard')
       .then(setData)
-      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load dashboard'))
+      .catch(() => setError(copy.common.operationFailed))
       .finally(() => setLoading(false));
   }, []);
 

@@ -20,6 +20,8 @@ import {
   OperationType,
   signInWithGoogle,
 } from '../lib/firebase';
+import { useAuth } from './AuthContext';
+import { getCopy } from '../i18n/translations';
 import type { CloudOrderSnapshot, OrderRecord, ShgDatasetRowRecord, ShgDatasetSummary } from '../types';
 
 interface CloudSyncContextValue {
@@ -45,6 +47,8 @@ function sanitizeDocId(raw: string): string {
 }
 
 export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
+  const { language } = useAuth();
+  const copy = getCopy(language);
   const [cloudUser, setCloudUser] = useState<FirebaseUser | null>(null);
   const [cloudRole, setCloudRole] = useState<'leader' | 'member'>('leader');
   const [authReady, setAuthReady] = useState(false);
@@ -196,8 +200,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       const role = await ensureUserProfile(cred.user, preferredRole);
       return { user: cred.user, role };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to connect cloud account.';
-      setCloudError(msg);
+      setCloudError(copy.common.operationFailed);
       throw err;
     } finally {
       setSyncBusy(false);

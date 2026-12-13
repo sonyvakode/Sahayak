@@ -192,8 +192,8 @@ export function VoiceOrderIntakePage({
       setQuantity(res.quantity ? String(res.quantity) : '');
       setDeadlineDays(res.deadlineDays ? String(res.deadlineDays) : '');
       setBuyerName(res.buyerName || 'Customer Order');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Extraction failed');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setExtracting(false);
     }
@@ -227,8 +227,8 @@ export function VoiceOrderIntakePage({
           ? `/work-allocation?orderId=${created.orderId}`
           : `/leader/allocation?orderId=${created.orderId}`
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create order');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setCreating(false);
     }

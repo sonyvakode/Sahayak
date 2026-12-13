@@ -25,7 +25,7 @@ export function CircularProgress({
       className="relative inline-flex items-center justify-center"
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${pct}% ${copy.common.completed}: ${completed}, ${pending} ${copy.common.pending} / ${total}`}
+      aria-label={`${pct}% ${copy.consolidation.completed}: ${completed}, ${pending} ${copy.consolidation.pending} / ${total}`}
     >
       <svg width={size} height={size} className="-rotate-90">
         <circle
@@ -54,9 +54,9 @@ export function CircularProgress({
         <span className="font-mono-num text-2xl font-bold text-[#124D52] leading-tight">
           {completed}
         </span>
-        <span className="text-[11px] font-semibold text-[#075B62]">{copy.common.completed}</span>
+        <span className="text-[11px] font-semibold text-[#075B62]">{copy.consolidation.completed}</span>
         <span className="text-[11px] text-[#777777] font-mono-num mt-0.5">
-          {pending} {copy.common.pending}
+          {pending} {copy.consolidation.pending}
         </span>
       </div>
     </div>

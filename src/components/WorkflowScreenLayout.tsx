@@ -158,7 +158,7 @@ export function WorkflowScreenLayout({
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <nav aria-label={copy.common.mainNavigation} className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {sidebarNavItems.map((item) => {
             const Icon = item.icon;
             const matchTarget = item.matchPath || item.to;
@@ -310,7 +310,7 @@ export function WorkflowScreenLayout({
           {/* Workflow Previous / Next Footer (only on Screens 1..5) */}
           {currentStep && (
             <nav
-              aria-label="Workflow step navigation"
+              aria-label={copy.common.workflowStepNavigation}
               className="mt-6 pt-4 border-t border-[#075B62]/12 flex items-center justify-between gap-2 sm:gap-3"
             >
               {prevDef ? (
@@ -364,7 +364,7 @@ export function WorkflowScreenLayout({
 
         {/* Compact Mobile Bottom Navigation */}
         <nav
-          aria-label="Mobile bottom navigation"
+          aria-label={copy.common.mobileNavigation}
           className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FFFCF7]/95 backdrop-blur-md border-t border-[#075B62]/15 h-16 px-1 flex items-center justify-between"
         >
           {mobileBottomTabs.map((item) => {

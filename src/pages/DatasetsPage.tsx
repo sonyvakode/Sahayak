@@ -65,8 +65,8 @@ export function DatasetsPage() {
       if (data.datasets.length > 0 && !selectedId) {
         setSelectedId(data.datasets[0].id);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load datasets.');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setLoading(false);
     }
@@ -80,8 +80,8 @@ export function DatasetsPage() {
       }>(`/api/datasets/${encodeURIComponent(datasetId)}?q=${encodeURIComponent(q)}&limit=100`);
       setSelectedDataset(data.dataset);
       setRows(data.rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load dataset records.');
+    } catch {
+      setError(copy.common.operationFailed);
     }
   }, []);
 
@@ -153,8 +153,8 @@ export function DatasetsPage() {
           cloudSuffix: cloudUser ? d.andSyncedCloud : '',
         })
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to import selected file(s).');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setImporting(false);
       e.target.value = '';
@@ -189,8 +189,8 @@ export function DatasetsPage() {
           cloudSuffix: cloudUser ? d.andSyncedCloud : '',
         })
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid CSV or JSON content.');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setImporting(false);
     }
@@ -226,8 +226,8 @@ export function DatasetsPage() {
           orders: ordersRes.orders.length,
         })
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cloud sync failed.');
+    } catch {
+      setError(copy.common.operationFailed);
     }
   };
 
@@ -242,8 +242,8 @@ export function DatasetsPage() {
       }
       await loadDatasets();
       setNotice(d.deletedNotice);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete dataset.');
+    } catch {
+      setError(copy.common.operationFailed);
     }
   };
 

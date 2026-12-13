@@ -98,8 +98,8 @@ function WorkflowScreenRoute({
       setSwitching(true);
       setSwitchError(null);
       loginDemo(targetUserId)
-        .catch((err) => {
-          setSwitchError(err instanceof Error ? err.message : 'Unable to start demo session');
+        .catch(() => {
+          setSwitchError(copy.common.operationFailed);
         })
         .finally(() => {
           setSwitching(false);

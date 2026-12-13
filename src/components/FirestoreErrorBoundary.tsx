@@ -16,17 +16,10 @@ export class FirestoreErrorBoundary extends React.Component<
     this.state = { hasError: false, message: '' };
   }
 
-  static getDerivedStateFromError(error: Error): State {
-    let display = error.message || 'An unexpected error occurred.';
-    try {
-      const parsed = JSON.parse(error.message) as { error?: string; path?: string };
-      if (parsed.error) {
-        display = parsed.path ? `${parsed.error} (${parsed.path})` : parsed.error;
-      }
-    } catch {
-      // plain error message
-    }
-    return { hasError: true, message: display };
+  static getDerivedStateFromError(_error: Error): State {
+    const language =
+      typeof window !== 'undefined' ? localStorage.getItem('sahayak_lang') ?? undefined : undefined;
+    return { hasError: true, message: getCopy(language).common.operationFailed };
   }
 
   override componentDidCatch(error: Error, info: React.ErrorInfo) {

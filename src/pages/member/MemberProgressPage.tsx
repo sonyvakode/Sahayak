@@ -68,7 +68,7 @@ export function MemberProgressPage() {
         productName: currentWork.product_name,
         quantityReported: qtyToAdd,
         updateMode: mode,
-        notes: voiceNote || (mode === 'voice' ? 'Submitted via member voice log' : 'Tap quick update'),
+        notes: voiceNote || (mode === 'voice' ? mp.voiceLogNote : mp.quickUpdateNote),
       });
 
       if (res.status === 'synced') {
@@ -129,7 +129,7 @@ export function MemberProgressPage() {
                 type="button"
                 onClick={() => setQtyToAdd((q) => Math.max(1, q - 1))}
                 className="w-14 h-14 rounded-2xl bg-white border border-[#075B62]/25 text-2xl font-bold text-[#124D52] active:scale-95"
-                aria-label="Decrease quantity"
+                aria-label={copy.common.decreaseQuantity}
               >
                 −
               </button>
@@ -140,7 +140,7 @@ export function MemberProgressPage() {
                 type="button"
                 onClick={() => setQtyToAdd((q) => q + 1)}
                 className="w-14 h-14 rounded-2xl bg-white border border-[#075B62]/25 text-2xl font-bold text-[#124D52] active:scale-95"
-                aria-label="Increase quantity"
+                aria-label={copy.common.increaseQuantity}
               >
                 +
               </button>

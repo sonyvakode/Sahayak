@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { useAuth } from './AuthContext';
+import { formatMessage, getCopy } from '../i18n/translations';
 import type { OfflineQueuedUpdate } from '../types';
 
 interface OfflineContextValue {
@@ -27,6 +29,8 @@ const STORAGE_KEY = 'sahayakshg_offline_queue_v1';
 const OfflineContext = createContext<OfflineContextValue | null>(null);
 
 export function OfflineProvider({ children }: { children: React.ReactNode }) {
+  const { language } = useAuth();
+  const copy = getCopy(language);
   const [browserOnline, setBrowserOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -54,7 +58,7 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
     setSimulatedOfflineState(val);
     localStorage.setItem('sahayak_sim_offline', val ? 'true' : 'false');
     if (!val) {
-      setLastSyncMessage('Connectivity restored. Ready to synchronize queued entries.');
+      setLastSyncMessage(copy.common.connectivityRestored);
     }
   };
 
@@ -87,20 +91,18 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       setQueuedItems((prev) =>
         prev.map((i) => (syncedSet.has(i.clientOfflineId) ? { ...i, syncStatus: 'synced' } : i))
       );
-      setLastSyncMessage(`Synchronized ${res.syncedCount} queued update(s) with SHG ledger.`);
+      setLastSyncMessage(formatMessage(copy.common.syncComplete, { count: res.syncedCount }));
       return res.syncedCount;
-    } catch (err) {
+    } catch {
       setQueuedItems((prev) =>
         prev.map((i) => (i.syncStatus === 'pending_sync' ? { ...i, syncStatus: 'saved_locally' } : i))
       );
-      setLastSyncMessage(
-        err instanceof Error ? err.message : 'Sync paused; entries remain saved locally.'
-      );
+      setLastSyncMessage(copy.common.syncPaused);
       return 0;
     } finally {
       setSyncing(false);
     }
-  }, [isOffline, queuedItems]);
+  }, [copy.common.syncComplete, copy.common.syncPaused, isOffline, language, queuedItems]);
 
   useEffect(() => {
     const onOnline = () => setBrowserOnline(true);

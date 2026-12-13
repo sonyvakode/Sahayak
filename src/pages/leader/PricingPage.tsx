@@ -138,8 +138,8 @@ export function PricingPage() {
         }),
       });
       setProposal(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pricing calculation failed');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setCalculating(false);
     }
@@ -163,8 +163,8 @@ export function PricingPage() {
         }),
       });
       setSuccessMsg(formatMessage(pr.approvedSuccess, { orderId: selectedOrderId }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to approve pricing');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setApproving(false);
     }

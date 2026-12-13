@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { UserPlus, Users, CheckCircle2 } from 'lucide-react';
 import { AppShell } from '../../components/AppShell';
 import { useAuth } from '../../context/AuthContext';
-import { formatMessage, getCopy } from '../../i18n/translations';
+import { LANGUAGE_OPTIONS, formatMessage, getCopy } from '../../i18n/translations';
 import { apiFetch } from '../../lib/api';
 import type { MemberRecord, SupportedLanguage } from '../../types';
 
@@ -51,8 +51,8 @@ export function MembersPage() {
       setName('');
       setPhone('');
       loadMembers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to register member');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSaving(false);
     }
@@ -147,10 +147,11 @@ export function MembersPage() {
               onChange={(e) => setPreferredLanguage(e.target.value as SupportedLanguage)}
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#075B62]/20 bg-[#FFF8EF]/40 text-sm"
             >
-              <option value="te">తెలుగు (Telugu)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-              <option value="kn">ಕನ್ನಡ (Kannada)</option>
-              <option value="en">English</option>
+              {LANGUAGE_OPTIONS.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.nativeLabel}
+                </option>
+              ))}
             </select>
           </div>
 

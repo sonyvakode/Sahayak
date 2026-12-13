@@ -93,8 +93,8 @@ export function WorkAllocationPage({
       } else {
         await generateSuggestion(orderId);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load allocations');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setLoading(false);
     }
@@ -129,8 +129,8 @@ export function WorkAllocationPage({
           capacityNote: a.capacityNote,
         }))
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate AI recommendation');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setLoading(false);
     }
@@ -192,8 +192,8 @@ export function WorkAllocationPage({
       setEditMode(false);
       setSavedMsg(formatMessage(wa.approvedMsg, { orderId: selectedOrderId }));
       navigate(progressRoute);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to approve allocation');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSaving(false);
     }

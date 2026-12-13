@@ -26,7 +26,7 @@ export function LoginPage() {
   useEffect(() => {
     apiFetch<{ accounts: DemoAccount[] }>('/api/auth/demo-accounts')
       .then((res) => setAccounts(res.accounts))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load demo accounts'))
+      .catch(() => setError(copy.common.operationFailed))
       .finally(() => setLoadingAccounts(false));
   }, []);
 
@@ -38,8 +38,8 @@ export function LoginPage() {
       const demoId = role === 'leader' ? 'USR-LEADER-01' : 'USR-MEM-03';
       const loggedUser = await loginDemo(demoId);
       navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Cloud sign-in failed');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSigningInId(null);
     }
@@ -52,8 +52,8 @@ export function LoginPage() {
       const demoId = cloudRole === 'leader' ? 'USR-LEADER-01' : 'USR-MEM-03';
       const loggedUser = await loginDemo(demoId);
       navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to enter workspace');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSigningInId(null);
     }
@@ -65,8 +65,8 @@ export function LoginPage() {
     try {
       const loggedUser = await loginDemo(account.id);
       navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSigningInId(null);
     }
@@ -84,8 +84,8 @@ export function LoginPage() {
     try {
       const loggedUser = await loginDemo(match.id, pin);
       navigate(loggedUser.role === 'leader' ? '/leader/dashboard' : '/member/dashboard');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSigningInId(null);
     }

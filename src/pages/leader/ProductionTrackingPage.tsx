@@ -142,8 +142,8 @@ export function ProductionTrackingPage({
         })
       );
       loadTracking(selectedOrderId, activeMemberSnap.member_id);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to update completed quantity');
+    } catch {
+      setErrorMsg(copy.common.operationFailed);
     } finally {
       setSavingProd(false);
     }
@@ -175,8 +175,8 @@ export function ProductionTrackingPage({
       );
       setQcNotes('');
       loadTracking(selectedOrderId, activeMemberSnap.member_id);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to save quality inspection');
+    } catch {
+      setErrorMsg(copy.common.operationFailed);
     } finally {
       setSavingQc(false);
     }

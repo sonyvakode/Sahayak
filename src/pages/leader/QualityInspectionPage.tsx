@@ -118,8 +118,8 @@ export function QualityInspectionPage() {
       setNotes('');
       setSamplePhotoUrl('');
       await loadData(selectedOrderId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to record quality inspection');
+    } catch {
+      setError(copy.common.operationFailed);
     } finally {
       setSubmitting(false);
     }
@@ -271,7 +271,7 @@ export function QualityInspectionPage() {
               {samplePhotoUrl && (
                 <img
                   src={samplePhotoUrl}
-                  alt="Uploaded sample preview"
+                  alt={copy.common.uploadedSamplePreview}
                   className="mt-2 h-28 w-full object-cover rounded-xl border border-[#075B62]/15"
                 />
               )}

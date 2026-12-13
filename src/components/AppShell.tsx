@@ -216,7 +216,7 @@ export function AppShell({
 
         {/* Mobile Bottom Thumb-Zone Navigation (<= 64px, compact within 15% cap) */}
         <nav
-          aria-label="Primary mobile navigation"
+          aria-label={copy.common.primaryMobileNavigation}
           className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#075B62]/15 h-16 px-1 flex items-center justify-around"
         >
           {mobilePrimaryTabs.map((item) => {
